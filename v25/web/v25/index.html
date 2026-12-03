@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GranPrix CapyTown V2.5</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0b1220;color:#e2e8f0;
+font-family:Arial,sans-serif;margin:24px}
+h1{color:#38bdf8}
+h2{margin-top:32px}
+.grid{display:grid;grid-template-columns:
+repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.card{background:#172033;border:1px solid #334155;
+border-radius:12px;padding:20px}
+.value{font-size:30px;color:#4ade80;font-weight:bold}
+iframe{width:100%;height:650px;border:1px solid #334155;
+border-radius:12px;background:white}
+a{color:#38bdf8}
+small{color:#94a3b8}
+</style>
+</head>
+<body>
+
+<h1>GRANPRIX CAPYTOWN V2.5</h1>
+<p>Centro de monitorizacion del laboratorio virtual</p>
+<small>Simulacion exclusivamente. Sin hardware conectado.</small>
+
+
+<h2>Monitorizacion en directo</h2>
+
+<div class="grid">
+<div class="card">MQTT<div class="value" id="mqtt">--</div></div>
+<div class="card">Voltaje simulado<div class="value" id="voltaje">--</div></div>
+<div class="card">Velocidad<div class="value" id="velocidad">--</div></div>
+<div class="card">Colision<div class="value" id="colision">--</div></div>
+</div>
+
+<h2>Estado actual de estaciones</h2>
+
+<div class="grid">
+<div class="card">E1<div class="value" id="e1">--</div></div>
+<div class="card">E2<div class="value" id="e2">--</div></div>
+<div class="card">E3<div class="value" id="e3">--</div></div>
+<div class="card">E4<div class="value" id="e4">--</div></div>
+</div>
+
+<p id="actualizacion">Consultando datos...</p>
+
+<script>
+function mostrar(id, valor, correcto) {
+    const e = document.getElementById(id);
+    e.textContent = valor;
+    e.style.color = correcto === true ? "#4ade80" :
+                    correcto === false ? "#f87171" : "#94a3b8";
+}
+
+async function actualizar() {
+    try {
+        const r = await fetch("/api/resumen", {
+            cache: "no-store",
+            signal: AbortSignal.timeout(6000)
+        });
+
+        if (!r.ok) throw new Error("HTTP");
+
+        const d = await r.json();
+        const t = d.telemetria;
+        const s = d.estaciones;
+
+        const conectado = s?.mqtt_conectado === true;
+
+        mostrar("mqtt",
+            conectado ? "CONECTADO" : "NO DISPONIBLE",
+            conectado);
+
+        mostrar("voltaje",
+            Number.isFinite(t?.voltaje) ?
+            t.voltaje.toFixed(2) + " V" : "--");
+
+        mostrar("velocidad",
+            Number.isFinite(t?.odom?.v) ?
+            t.odom.v.toFixed(3) + " m/s" : "--");
+
+        mostrar("colision",
+            t?.colision === false ? "NO" :
+            t?.colision === true ? "SI" : "SIN DATOS",
+            t?.colision === false);
+
+        for (let n=1; n<=4; n++) {
+            const estado = conectado ?
+                s?.estaciones?.[n] ?? "SIN DATOS" :
+                "SIN DATOS";
+
+            mostrar("e"+n, estado, estado === "LIBRE");
+        }
+
+        document.getElementById("actualizacion").textContent =
+            "Ultima consulta HTTP: " + d.hora_consulta +
+            " | Monitor informativo, no autorizacion de movimiento";
+
+    } catch (error) {
+        for (const id of [
+            "mqtt","voltaje","velocidad","colision",
+            "e1","e2","e3","e4"
+        ]) {
+            mostrar(id,"SIN DATOS",false);
+        }
+
+        document.getElementById("actualizacion").textContent =
+            "API central no disponible";
+    } finally {
+        setTimeout(actualizar,2000);
+    }
+}
+
+actualizar();
+</script>
+<h2>Resultados historicos validados</h2>
+<div class="grid">
+<div class="card">Vueltas<div class="value">4/4</div></div>
+<div class="card">Intercambios logicos<div class="value">16/16</div></div>
+<div class="card">MQTT laboratorio<div class="value">16/16</div></div>
+<div class="card">Pruebas CapyTown<div class="value">185/185</div></div>
+<div class="card">Pruebas oficiales<div class="value">126/126</div></div>
+<div class="card">Reduccion de error<div class="value">85.82%</div></div>
+<div class="card">Error promedio<div class="value">1.56 cm</div></div>
+<div class="card">Error maximo<div class="value">2.36 cm</div></div>
+<div class="card">Pit maximo<div class="value">6.35 s</div></div>
+<div class="card">Latencia AprilTag<div class="value">19.58 ms</div></div>
+<div class="card">Latencia MQTT<div class="value">88.51 ms</div></div>
+<div class="card">Intervalo trayectoria<div class="value">435.4 s</div></div>
+</div>
+
+<p><small>Resultados de pruebas independientes.
+Integracion simultanea pendiente.</small></p>
+
+<h2>Race Control oficial</h2>
+<p><a href="http://127.0.0.1:8082/" target="_blank">
+Abrir Race Control</a></p>
+<iframe src="http://127.0.0.1:8082/" title="Race Control"></iframe>
+
+<h2>Telemetria ROS 2</h2>
+<p><a href="http://127.0.0.1:8081/" target="_blank">
+Abrir telemetria</a></p>
+<iframe src="http://127.0.0.1:8081/" title="Telemetria"></iframe>
+
+<h2>Monitor de estaciones virtuales</h2>
+<p><a href="http://127.0.0.1:8083/" target="_blank">
+Abrir estaciones</a></p>
+<iframe src="http://127.0.0.1:8083/" title="Estaciones"></iframe>
+
+</body>
+</html>

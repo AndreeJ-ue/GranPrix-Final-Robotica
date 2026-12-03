@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pits eq05</title>
+<!-- Tablero del equipo (sección 8 del reto): Control, Cronometraje, Estaciones, Carrito, Banderas,
+     Intervenciones. Lo sirve puente_web: GET /api/estado a 4 Hz y POST /api/comando.
+     Sin dependencias externas: el carrito no tiene internet en la pista. -->
+<style>
+  :root { color-scheme: light dark; --ok:#2e7d32; --mal:#c62828; --aviso:#ef6c00; --borde:#8884; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; }
+  header { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 0; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  section { border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 8px; opacity: .7; }
+  .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 600; color: #fff; background: #777; }
+  .ok { background: var(--ok); } .mal { background: var(--mal); } .aviso { background: var(--aviso); }
+  button { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--borde); cursor: pointer; }
+  #estop { background: var(--mal); color: #fff; font-weight: 700; font-size: 18px; padding: 12px 24px; border: 0; }
+  .botones { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td, th { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--borde); }
+  .grande { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #aviso { font-weight: 600; }
+  small { opacity: .7; }
+</style></head>
+<body>
+<header>
+  <h1>Pits eq05</h1>
+  <span id="enlace" class="chip">…</span>
+  <button id="estop" data-cmd="estop">E-STOP</button>
+  <span id="aviso"></span>
+</header>
+<div class="grid">
+  <section><h2>Control</h2>
+    <div class="botones">
+      <button data-cmd="iniciar">Iniciar</button>
+      <button data-cmd="reanudar">Reanudar</button>
+      <button data-cmd="reset_carrito">Reset carrito</button>
+    </div>
+    <div class="botones">
+      <select id="subtipo">
+        <option value="fisica">física</option><option value="teleoperacion">teleoperación</option>
+        <option value="software">software</option><option value="web">web</option>
+      </select>
+      <button id="declarar">Declarar intervención</button>
+    </div>
+    <small>Toda acción salvo Iniciar cuenta como intervención declarada. Si el juez ve una que no
+      declaramos, vale 1 + 3.</small>
+  </section>
+
+  <section><h2>Cronometraje</h2>
+    <div><span id="tanda">—</span> · fase <b id="fase">—</b> · <span id="turno">—</span></div>
+    <div class="grande" id="reloj">—</div>
+    <table><thead><tr><th>Vuelta</th><th>Tiempo</th></tr></thead><tbody id="vueltas"></tbody></table>
+  </section>
+
+  <section><h2>Estaciones</h2>
+    <table><thead><tr><th>E</th><th>Estado</th><th>Último resultado</th></tr></thead><tbody id="estaciones"></tbody></table>
+  </section>
+
+  <section><h2>Carrito</h2>
+    <table id="carrito"></table>
+  </section>
+
+  <section><h2>Banderas</h2>
+    <span id="bandera" class="chip">—</span>
+  </section>
+
+  <section><h2>Intervenciones</h2>
+    <table><thead><tr><th>Hora</th><th>Acción</th><th>Subtipo</th></tr></thead><tbody id="intervenciones"></tbody></table>
+    <small id="mensajes"></small>
+  </section>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const hora = ts => new Date(ts * 1000).toLocaleTimeString();
+const esc = s => String(s).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+const fila = celdas => '<tr>' + celdas.map(c => `<td>${c == null ? '—' : esc(c)}</td>`).join('') + '</tr>';
+const chip = (el, texto, clase) => { el.textContent = texto; el.className = 'chip ' + (clase || ''); };
+let token = localStorage.getItem('token_eq05') || '';
+
+async function comando(cmd, subtipo) {
+  const r = await fetch('/api/comando', { method: 'POST', headers: { 'X-Token': token },
+                                          body: JSON.stringify({ cmd, subtipo }) });
+  if (r.status === 403) {
+    token = prompt('Token del tablero') || '';
+    localStorage.setItem('token_eq05', token);
+    return comando(cmd, subtipo);
+  }
+  $('aviso').textContent = r.ok ? `${cmd} enviado` : `error: ${(await r.json()).error}`;
+}
+document.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => comando(b.dataset.cmd));
+$('declarar').onclick = () => comando('declarar', $('subtipo').value);
+
+function pintar(e) {
+  chip($('enlace'), e.enlace ? 'broker OK' : (e.conectado ? 'broker lento' : 'SIN BROKER'), e.enlace ? 'ok' : 'mal');
+  $('tanda').textContent = e.tanda ? `tanda ${e.tanda}` + (e.en_tanda ? '' : ' (no estamos)') : 'sin tanda';
+  $('fase').textContent = e.fase ?? '—';
+  $('turno').textContent = e.autorizado ? 'autorizado' : 'sin turno';
+  $('reloj').textContent = e.t_carrera != null ? `${Math.floor(e.t_carrera / 60)}:${String(Math.floor(e.t_carrera % 60)).padStart(2, '0')}` : '—';
+  $('vueltas').innerHTML = e.vueltas.map(v => fila([v.numero, (v.t_fin - v.t_inicio).toFixed(1) + ' s'])).join('');
+  const res = {};
+  e.resultados.forEach(r => res[r.n] = r);
+  $('estaciones').innerHTML = [1, 2, 3, 4].map(n => {
+    const r = res[n];
+    const txt = r ? `${r.ok ? 'ok' : 'rechazo'} ${hora(r.ts)}` + (r.t_cambio ? ` (${r.t_cambio.toFixed(1)} s)` : '') : null;
+    return fila([`E${n}`, e.estaciones[n], txt]);
+  }).join('');
+  const c = e.carrito;
+  $('carrito').innerHTML = c ? [
+    ['Estado', c.estado + (c.falla ? ` — ${c.falla}` : '')], ['Modo', c.modo], ['Vuelta · dock', `${c.vuelta} · E${c.dock}`],
+    ['Pieza', c.pieza], ['Pose (map)', c.pose ? `${c.pose[0].toFixed(3)}, ${c.pose[1].toFixed(3)}, ${(c.pose[2] * 180 / Math.PI).toFixed(1)}°` : null],
+    ['Escalas cd · ca', `${c.cd} · ${c.ca}`], ['Reintentos', c.reintentos],
+  ].map(fila).join('') : fila(['El piloto no responde']);
+  chip($('bandera'), e.bandera.toUpperCase(), e.bandera === 'roja' ? 'mal' : 'ok');
+  $('intervenciones').innerHTML = e.intervenciones.slice().reverse().map(i => fila([hora(i.ts), i.cmd, i.subtipo])).join('');
+  $('mensajes').textContent = `mensajes del broker: ${e.mensajes.recibidos}, inválidos: ${e.mensajes.invalidos}`;
+}
+
+setInterval(async () => {
+  try { pintar(await (await fetch('/api/estado')).json()); }
+  catch (err) { chip($('enlace'), 'SIN CARRITO', 'mal'); }
+}, 250);
+</script>
+</body></html>

@@ -1,0 +1,10 @@
+# Los scripts corren en la Pi y en WSL: siempre con fin de línea LF, aunque se clone en Windows
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.launch.py text eol=lf
+*.whl binary
+*.png binary
+*.STL binary
+*.pgm binary

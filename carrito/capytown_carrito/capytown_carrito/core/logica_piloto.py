@@ -1,0 +1,436 @@
+"""Lógica completa del piloto, sin ROS: máquina de estados, tramos, acople, reset de pose y recalibración.
+
+El nodo `piloto` solo traduce: le pasa a esta clase la odometría, las lecturas del tag, lo que llega
+de Race Control y de las estaciones, y llama a `paso(t)` a 30 Hz. `paso` devuelve (v, w) y los
+mensajes que hay que publicar. Así se prueba entera contra un mundo simulado (core/mundo.py).
+
+Recorrido de una parada (sección 7 del reto):
+  NAVEGANDO: giro y recta en lazo abierto con las escalas, hasta `pre_dock` (15 cm) antes de la cruz
+  -> ACOPLANDO, "aproximando": sin frenar, cada lectura del tag resetea map->odom y el control polar
+      entra de frente a la cruz. La primera lectura recalibra cd y ca con el tramo recién hecho.
+      (Probado en la simulación: frenar en la cruz y corregir después obliga a retroceder ~14 cm y
+      volver a entrar, ~3,5 s por intento, y con 2-5 cm de error de llegada agotaba los reintentos.)
+  -> "midiendo": quieto, mediana de varias lecturas; si está fuera de tolerancia, maniobra y vuelve a
+      medir (máx. 2 reintentos, no son intervención)
+  -> ESPERANDO: publica la solicitud con la pose; la estación pasa a CAMBIANDO (o rechaza: reacoplar)
+  -> INTERCAMBIO: espera el resultado ok -> pieza nueva; tras E4 cierra la vuelta
+  -> SALIENDO: planea el tramo al siguiente dock desde la pose medida -> NAVEGANDO
+
+Marcos: `pose_map = map_odom ∘ pose_odom`. La lectura del tag `rel` = (dx, dy, dth) es la pose del
+carrito en el marco del dock, que es exactamente lo que va en la solicitud (dth se pasa a grados
+en contrato.solicitud).
+"""
+import math
+from dataclasses import dataclass, field
+from typing import List, Optional, Tuple
+
+from . import contrato
+from .acople import Acople
+from .calibracion import Calibrador
+from .fsm import Estado, Maquina
+from .geometria import SIGUIENTE, componer, error_dock, pose_dock, relativa, wrap
+from .planificador import perfil, planear
+from .vigilancia import PAUSA_PILOTO
+from .vision import promediar
+
+Pose = Tuple[float, float, float]
+
+
+@dataclass
+class Parametros:
+    equipo: int = 5
+    vueltas: int = 4
+    v: float = 0.10                 # m/s en las rectas
+    w: float = 0.5                  # rad/s en los giros
+    alpha: float = 0.35             # paso de la recalibración
+    n_lecturas: int = 5             # lecturas del tag para la mediana
+    asentar: float = 0.25           # s quieto antes de medir
+    t_sin_tag: float = 1.5          # s sin ver el tag -> cuenta como reintento
+    reintentos: int = 2             # por parada, automáticos (no son intervención)
+    reenvio: float = 1.5            # s sin respuesta de la estación -> reenviar la solicitud una vez
+    pre_dock: float = 0.15          # m antes de la cruz donde termina el lazo abierto
+    t_aproximacion: float = 8.0     # s máximo de la entrada guiada por el tag
+    k_rumbo: float = 0.0            # retención de rumbo con la IMU en la recta (0 = lazo abierto puro)
+    w_rumbo_max: float = 0.15       # rad/s máximo de esa corrección
+    sesgo_alpha: float = 0.02       # paso del estimador del sesgo del giróscopo (con el carrito quieto)
+
+
+@dataclass
+class RegistroPit:
+    """Una fila de pits.csv (sección 9 del reto)."""
+    vuelta: int
+    estacion: int
+    llegada: float
+    e_pos_antes: Optional[float] = None
+    e_ang_antes: Optional[float] = None
+    e_pos_despues: Optional[float] = None
+    e_ang_despues: Optional[float] = None
+    reintentos: int = 0
+    t_pit: Optional[float] = None
+    cd: float = 1.0
+    ca: float = 1.0
+    pieza: Optional[str] = None
+
+
+class LogicaPiloto:
+    def __init__(self, p: Optional[Parametros] = None):
+        self.p = p or Parametros()
+        self.fsm = Maquina(0.0)
+        self.cal = Calibrador(alpha=self.p.alpha)
+        self.acople = Acople()
+        self.dock = 1                       # dock donde está o hacia el que va
+        self.vuelta = 1
+        self.pieza: Optional[str] = None
+        self.pose_odom: Optional[Pose] = None
+        self.map_odom: Pose = (0.0, 0.0, 0.0)
+        self.lecturas: List[Tuple[float, Pose, Pose]] = []     # (t, rel en el dock, odom en ese instante)
+        self.t_usada = -1.0
+        self.odom_fin_lazo: Optional[Pose] = None
+        self.tramo = None
+        self.t_tramo = 0.0
+        self.inicio_tramo: Optional[Pose] = None
+        self.autorizado = False
+        self.fase: Optional[str] = None
+        self.en_tanda = False
+        self.roja = False
+        self.pedido_iniciar = False
+        self.resultado: Optional[dict] = None
+        self.estado_estacion = {}
+        self.modo = "midiendo"
+        self.t_modo = 0.0
+        self.reintentos = 0
+        self.reenviado = False
+        self.t_solicitud = 0.0
+        self.solicitud_msg: Optional[dict] = None
+        self.t_inicio_vuelta: Optional[float] = None
+        self.pit: Optional[RegistroPit] = None
+        self.pits: List[RegistroPit] = []
+        self.pausa_desde: Optional[float] = None
+        self.motivo_falla = ""
+        self.detenido = False               # el vigilante frena las ruedas (E-STOP, sin broker, roja)
+        # IMU: rumbo integrado del giróscopo, con el sesgo estimado mientras el carrito está quieto
+        self.yaw_imu: Optional[float] = None
+        self.t_imu: Optional[float] = None
+        self.sesgo = 0.0
+        self.quieto_desde: Optional[float] = 0.0
+        self.yaw_inicio: Optional[float] = None     # al empezar el tramo
+        self.giro_imu: Optional[float] = None       # giro medido por la IMU al terminar el giro del tramo
+        self.imu_valida = True                      # se apaga si la IMU no coincide con el giro comandado
+        self.motivo_imu = ""
+
+    # ================================================================ entradas
+
+    def odom(self, pose: Pose):
+        self.pose_odom = pose
+
+    def tag(self, t: float, dock: int, rel: Pose):
+        if dock == self.dock and self.pose_odom is not None:
+            self.lecturas.append((t, rel, self.pose_odom))
+            del self.lecturas[:-20]
+
+    def imu(self, t: float, wz: float):
+        """Velocidad angular z del giróscopo (rad/s). Integra el rumbo; con el carrito quieto
+        (sin orden hace más de 0,5 s) estima el sesgo, que en 25 s de recta sería varios grados."""
+        if wz is None or not math.isfinite(wz):
+            return
+        if self.quieto_desde is not None and t - self.quieto_desde > 0.5:
+            self.sesgo += self.p.sesgo_alpha * (wz - self.sesgo)
+        if self.t_imu is not None and self.yaw_imu is not None:
+            dt = min(max(t - self.t_imu, 0.0), 0.2)
+            self.yaw_imu += (wz - self.sesgo) * dt
+        elif self.yaw_imu is None:
+            self.yaw_imu = 0.0
+        self.t_imu = t
+
+    def vigilante(self, motivo: str):
+        """Estado del vigilante. Si frena las ruedas, el piloto congela sus relojes como en roja."""
+        self.detenido = (motivo or "ok") in PAUSA_PILOTO
+
+    def carrera(self, msg: Optional[dict]):
+        if msg:
+            self.fase = msg.get("fase")
+            self.en_tanda = self.p.equipo in msg.get("equipos", [])
+
+    def turno(self, msg: Optional[dict]):
+        self.autorizado = contrato.autorizado(msg)
+
+    def bandera(self, color: str):
+        self.roja = (color or "").strip().lower() == "roja"
+
+    def estacion_estado(self, n: int, msg: Optional[dict]):
+        if msg:
+            self.estado_estacion[n] = msg.get("estado")
+
+    def resultado_estacion(self, n: int, msg: Optional[dict]):
+        if n == self.dock and contrato.resultado_es_nuestro(msg, self.p.equipo):
+            self.resultado = msg
+
+    def orden(self, cmd: str, t: float):
+        """Órdenes del tablero. Toda orden salvo 'iniciar' es intervención: la publica el puente."""
+        if cmd == "iniciar":
+            self.pedido_iniciar = True
+        elif cmd == "reset_carrito" and self.fsm.estado is Estado.FALLA:
+            self.reintentos = 0
+            self._a_medir(t, Estado.ACOPLANDO, "reset humano")
+
+    # ================================================================ estado derivado
+
+    @property
+    def pose_map(self) -> Optional[Pose]:
+        return None if self.pose_odom is None else componer(self.map_odom, self.pose_odom)
+
+    @property
+    def estado(self) -> Estado:
+        return self.fsm.estado
+
+    def resumen(self) -> dict:
+        """Lo que el puente manda en la telemetría y muestra el tablero."""
+        pm = self.pose_map
+        return {"estado": self.estado.value, "modo": self.modo, "dock": self.dock, "vuelta": self.vuelta,
+                "pieza": self.pieza, "cd": round(self.cal.cd, 4), "ca": round(self.cal.ca, 4),
+                "reintentos": self.reintentos, "pose": None if pm is None else [round(x, 4) for x in pm],
+                "falla": self.motivo_falla or None,
+                "imu": None if self.yaw_imu is None else ("ok" if self.imu_valida else self.motivo_imu)}
+
+    # ================================================================ ciclo
+
+    def paso(self, t: float):
+        """Un ciclo de control. Devuelve (v, w, mensajes) con mensajes = [(canal, dict)]:
+        canal "solicitud" (va a granprix/estacion/<dock>/solicitud), "evento", "vuelta",
+        y los internos "medicion" (dock, rel) y "calibracion" (cd, ca)."""
+        msgs: List[tuple] = []
+        if self.pose_odom is None:
+            return 0.0, 0.0, msgs
+        if self._pausa(t):
+            self._quieto(t, 0.0, 0.0)
+            return 0.0, 0.0, msgs
+        e = self.fsm.estado
+        v = w = 0.0
+        if e is Estado.ESPERA:
+            if self.pedido_iniciar and self.autorizado and self.fase == "carrera":
+                self.pedido_iniciar = False
+                self._a_medir(t, Estado.ACOPLANDO, "inicio")
+                self.pit = RegistroPit(self.vuelta, self.dock, t)
+        elif e is Estado.NAVEGANDO:
+            v, w = perfil(t - self.t_tramo, self.tramo, self.p.v, self.p.w)
+            if v > 0.0:
+                w = self._rumbo()
+            if t - self.t_tramo >= self.tramo.t_previsto:
+                self.pit = RegistroPit(self.vuelta, self.dock, t)
+                self.fsm.ir(Estado.ACOPLANDO, t, "fin del lazo abierto")
+                self.modo, self.t_modo, self.t_usada = "aproximando", t, t
+                self.odom_fin_lazo = self.pose_odom
+                self.acople.reiniciar()
+                v, w = self._acoplando(t, msgs)
+        elif e is Estado.ACOPLANDO:
+            v, w = self._acoplando(t, msgs)
+        elif e is Estado.ESPERANDO:
+            self._esperando(t, msgs)
+        elif e is Estado.INTERCAMBIO:
+            self._intercambio(t, msgs)
+        if self.fsm.estado is Estado.SALIENDO:
+            self._salir(t)
+        if self.fsm.estado not in (Estado.FALLA, Estado.FIN, Estado.ESPERA) and self.fsm.vencido(t):
+            self._falla(t, f"tiempo agotado en {self.fsm.estado.value}", msgs)
+        if self.fsm.estado in (Estado.FALLA, Estado.FIN):
+            v = w = 0.0
+        self._quieto(t, v, w)
+        return v, w, msgs
+
+    def _quieto(self, t, v, w):
+        if v == 0.0 and w == 0.0:
+            if self.quieto_desde is None:
+                self.quieto_desde = t
+        else:
+            self.quieto_desde = None
+
+    def _rumbo(self) -> float:
+        """Corrección de rumbo en la recta: sostiene el rumbo que el tramo pedía (inicio + phi),
+        medido con la IMU. Corrige también el error del giro en lazo abierto. Solo usa w: el
+        carrito es diferencial. Con k_rumbo = 0 o sin IMU, la recta queda en lazo abierto puro."""
+        if self.p.k_rumbo <= 0.0 or not self.imu_valida or self.yaw_imu is None or self.yaw_inicio is None:
+            return 0.0
+        if self.giro_imu is None:                       # primer instante de la recta: el giro terminó
+            self.giro_imu = self.yaw_imu - self.yaw_inicio
+            phi = self.tramo.phi_cmd
+            # IMU montada al revés, tópico equivocado o giróscopo muerto: el giro medido no se parece
+            # al comandado. Corregir con ella llevaría al carrito al lado contrario: se apaga.
+            if abs(phi) > math.radians(20) and not 0.7 <= self.giro_imu / phi <= 1.3:
+                self.imu_valida = False
+                self.motivo_imu = f"giro IMU {math.degrees(self.giro_imu):.0f}° vs comandado {math.degrees(phi):.0f}°"
+                self.giro_imu = None
+                return 0.0
+        err = wrap(self.yaw_inicio + self.tramo.phi - self.yaw_imu)
+        return max(-self.p.w_rumbo_max, min(self.p.w_rumbo_max, self.p.k_rumbo * err))
+
+    # ================================================================ estados
+
+    def _a_medir(self, t, estado, motivo):
+        if self.fsm.estado is not estado:
+            self.fsm.ir(estado, t, motivo)
+        self.modo, self.t_modo = "midiendo", t
+        self.lecturas.clear()
+
+    def _resetear(self, rel, odom_lectura):
+        """Pose medida en el mapa, y map->odom corregido para que la pose creída sea esa."""
+        medida = componer(pose_dock(self.dock), rel)
+        self.map_odom = componer(medida, relativa(odom_lectura, (0.0, 0.0, 0.0)))
+        return medida
+
+    def _llegada(self, medida, avance_pendiente, msgs, odom_lectura=None):
+        """Primera medición de la parada: error de llegada y recalibración con el tramo.
+
+        Si la lectura llegó después de que terminara el lazo abierto, se vuelve hacia atrás con la
+        odometría hasta el instante en que terminó: así la recalibración mide solo el tramo
+        comandado. (Sin esto, lo que giraba el acople antes de la primera lectura sesgaba ca:
+        en la simulación convergía a 0,955 con la escala real en 0,988.)
+        """
+        if self.pit is None or self.pit.e_pos_antes is not None:
+            return
+        if odom_lectura is not None and self.odom_fin_lazo is not None:
+            desde_fin = relativa(self.odom_fin_lazo, odom_lectura)       # movimiento después del lazo
+            medida = componer(medida, relativa(desde_fin, (0.0, 0.0, 0.0)))
+        donde_quedaba = componer(medida, (avance_pendiente, 0.0, 0.0))     # si seguía el plan hasta la cruz
+        e_pos, e_ang = error_dock(donde_quedaba, self.dock)
+        self.pit.e_pos_antes, self.pit.e_ang_antes = e_pos, math.degrees(e_ang)
+        if self.inicio_tramo is not None and self.tramo is not None:
+            medida_cal = medida
+            if self.giro_imu is not None:
+                # con la retención de rumbo, el rumbo de llegada ya no depende de ca: ca se aprende
+                # del giro que midió la IMU al terminar el giro en lazo abierto
+                medida_cal = (medida[0], medida[1], self.inicio_tramo[2] + self.giro_imu)
+            self.cal.actualizar(self.inicio_tramo, medida_cal, self.tramo.L_cmd, self.tramo.phi_cmd)
+            msgs.append(("calibracion", (self.cal.cd, self.cal.ca)))
+
+    def _acoplando(self, t, msgs):
+        if self.modo == "aproximando":
+            nuevas = [x for x in self.lecturas if x[0] > self.t_usada]
+            if nuevas:
+                tl, rel, od = nuevas[-1]
+                self.t_usada = tl
+                medida = self._resetear(rel, od)
+                self._llegada(medida, self.p.pre_dock, msgs, od)
+            elif self.t_usada <= self.t_modo:
+                if t - self.t_modo > 1.5:
+                    self._a_medir(t, Estado.ACOPLANDO, "sin tag en la entrada")  # quieto: a ver si lo ve
+                    return 0.0, 0.0
+                return 0.04, 0.0          # hasta la primera lectura: recto y despacio, sin girar a ciegas
+            rel = relativa(pose_dock(self.dock), self.pose_map)
+            if Acople.terminado(rel) or t - self.t_modo > self.p.t_aproximacion:
+                self.modo, self.t_modo = "midiendo", t
+                self.lecturas.clear()
+                return 0.0, 0.0
+            return self.acople.comando(rel)
+        # midiendo: quieto, junta lecturas tomadas después de asentarse
+        nuevas = [x for x in self.lecturas if x[0] >= self.t_modo + self.p.asentar]
+        if len(nuevas) >= self.p.n_lecturas:
+            ult = nuevas[-self.p.n_lecturas:]
+            self._con_medicion(t, promediar([x[1] for x in ult]), ult[-1][2], msgs)
+        elif t - self.t_modo > self.p.asentar + self.p.t_sin_tag:
+            self._reintentar(t, msgs, "no se ve el tag")
+        return 0.0, 0.0
+
+    def _con_medicion(self, t, rel, odom_lectura, msgs):
+        medida = self._resetear(rel, odom_lectura)
+        msgs.append(("medicion", (self.dock, rel)))
+        e_pos, e_ang = math.hypot(rel[0], rel[1]), rel[2]
+        self._llegada(medida, 0.0, msgs)
+        if Acople.listo(rel):
+            if self.dock == 1 and self.t_inicio_vuelta is None:
+                self.t_inicio_vuelta = t                                       # la vuelta empieza antes de la solicitud en E1
+            if self.pit is not None:
+                self.pit.e_pos_despues, self.pit.e_ang_despues = e_pos, math.degrees(e_ang)
+            self.solicitud_msg = contrato.solicitud(self.p.equipo, self.dock, *rel, ts=t)
+            msgs.append(("solicitud", self.solicitud_msg))
+            self.resultado, self.reenviado, self.t_solicitud = None, False, t
+            self.fsm.ir(Estado.ESPERANDO, t, "en tolerancia")
+        else:
+            self._reintentar(t, msgs, f"fuera de tolerancia: {e_pos * 100:.1f} cm, {math.degrees(e_ang):.1f}°")
+
+    def _reintentar(self, t, msgs, motivo):
+        if self.reintentos >= self.p.reintentos:
+            self._falla(t, f"sin acople tras {self.reintentos} reintentos ({motivo})", msgs)
+            return
+        self.reintentos += 1
+        if self.pit is not None:
+            self.pit.reintentos = self.reintentos
+        msgs.append(("evento", contrato.evento_pit(self.p.equipo, self.dock, "reintento", ts=t)))
+        if self.fsm.estado is not Estado.ACOPLANDO:
+            self.fsm.ir(Estado.ACOPLANDO, t, motivo)
+        if motivo == "no se ve el tag":
+            self.modo, self.t_modo = "midiendo", t          # TODO: girar ±10° buscándolo
+            self.lecturas.clear()
+        else:                                               # misma entrada guiada por el tag
+            self.acople.reiniciar()
+            self.modo, self.t_modo, self.t_usada = "aproximando", t, t
+
+    def _esperando(self, t, msgs):
+        if self.resultado is not None:
+            self._intercambio(t, msgs)
+            return
+        if self.estado_estacion.get(self.dock) == "CAMBIANDO":
+            self.fsm.ir(Estado.INTERCAMBIO, t, "estación cambiando")
+        elif not self.reenviado and t - self.t_solicitud > self.p.reenvio:
+            self.reenviado = True                    # la estación quizá no lo vio: mismo mensaje
+            msgs.append(("solicitud", self.solicitud_msg))
+
+    def _intercambio(self, t, msgs):
+        r = self.resultado
+        if r is None:
+            return
+        self.resultado = None
+        if not r.get("ok"):
+            self._reintentar(t, msgs, "la estación rechazó la solicitud")
+            return
+        if self.fsm.estado is Estado.ESPERANDO:
+            self.fsm.ir(Estado.INTERCAMBIO, t, "resultado sin ver CAMBIANDO")
+        self.pieza = r.get("pieza_dejo")
+        msgs.append(("evento", contrato.evento_pit(self.p.equipo, self.dock, "pit_ok", ts=t)))
+        if self.pit is not None:
+            self.pit.t_pit, self.pit.cd, self.pit.ca, self.pit.pieza = t - self.pit.llegada, self.cal.cd, self.cal.ca, self.pieza
+            self.pits.append(self.pit)
+            self.pit = None
+        if self.dock == 4:
+            msgs.append(("vuelta", contrato.vuelta(self.p.equipo, self.vuelta, self.t_inicio_vuelta, t, ts=t)))
+            self.vuelta += 1
+            self.t_inicio_vuelta = None
+        self.fsm.ir(Estado.SALIENDO, t, "pit ok")
+
+    def _salir(self, t):
+        if self.vuelta > self.p.vueltas:
+            self.fsm.ir(Estado.FIN, t, f"{self.p.vueltas} vueltas")
+            return
+        sig = SIGUIENTE[self.dock]
+        self.inicio_tramo = self.pose_map
+        self.tramo = planear(self.inicio_tramo, sig, self.cal.cd, self.cal.ca, self.p.v, self.p.w,
+                             quedar_antes=self.p.pre_dock)
+        self.dock, self.t_tramo, self.reintentos = sig, t, 0
+        self.yaw_inicio, self.giro_imu = self.yaw_imu, None
+        self.lecturas.clear()
+        self.fsm.ir(Estado.NAVEGANDO, t, f"hacia E{sig}", limite=1.5 * self.tramo.t_previsto + 2.0)
+
+    def _falla(self, t, motivo, msgs):
+        self.motivo_falla = motivo
+        if self.fsm.estado is not Estado.FALLA:
+            self.fsm.ir(Estado.FALLA, t, motivo)
+
+    def _pausa(self, t) -> bool:
+        """Bandera roja o vigilante frenando: todo quieto y los relojes de los estados congelados."""
+        if self.roja or self.detenido:
+            if self.pausa_desde is None:
+                self.pausa_desde = t
+            return True
+        if self.pausa_desde is not None:
+            dt = t - self.pausa_desde
+            self.fsm.t_entrada += dt
+            self.t_tramo += dt
+            self.t_modo += dt
+            self.t_solicitud += dt
+            self.pausa_desde = None
+        return False
+
+
+def error_llegada(pose_real: Pose, dock: int):
+    """(cm, grados) contra la cruz del dock: para pruebas y bitácora."""
+    e_pos, e_ang = error_dock(pose_real, dock)
+    return e_pos * 100, math.degrees(e_ang)

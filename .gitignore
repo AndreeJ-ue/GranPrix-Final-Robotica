@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+install/
+log/
+# La evidencia pesada se sube al terminar la tanda, no mientras se desarrolla
+evidencia/bags/*/
+evidencia/videos/*.mp4
+
+# Fotos de la cámara: pueden salir personas, no van al repo
+fotos/
+docs/prueba_*.png
+docs/foto_*.png
+
+# entorno de la laptop para probar contra Race Control
+.venv/

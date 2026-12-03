@@ -1,0 +1,51 @@
+# Parámetros del carrito eq05. Un solo archivo para toda la tanda: se declara en el README.
+/**:
+  ros__parameters:
+    equipo: 5
+
+piloto:
+  ros__parameters:
+    vueltas: 4
+    v: 0.10          # m/s (máximo del reto 0,20)
+    w: 0.5           # rad/s (máximo 0,8)
+    alpha: 0.35      # paso de calibración
+    pre_dock: 0.15   # m antes de la cruz donde termina el lazo abierto; el resto lo guía el tag
+    cd_inicial: 1.0  # escalas al arrancar: poner las que dejó el calentamiento
+    ca_inicial: 1.0
+    rate: 30.0
+    k_rumbo: 2.0         # retención de rumbo con la IMU en la recta (0 = lazo abierto puro del reto)
+    w_rumbo_max: 0.15    # rad/s máximo de esa corrección
+    topico_imu: "/imu"   # verificar en el carrito: ros2 topic list | grep imu
+
+vigilante:
+  ros__parameters:
+    latido_max: 1.5  # s sin broker -> parada (regla del reto)
+    orden_max: 0.3   # s sin orden del piloto -> parada
+
+vision_tag:
+  ros__parameters:
+    calibracion: ""           # ruta a vision.yaml; vacío = share/capytown_carrito/config/vision.yaml
+    fuente: "camara"          # abre /dev/video0 directo (MJPG 1280x720 a 59 fps medido); "topico" para un bag
+    dispositivo: "/dev/video0"
+    ancho: 1280
+    alto: 720
+    hz_medicion: 15.0
+    solo_cerca: false
+    publicar_video: true      # /camara/image/compressed 854x480 para video por vuelta y tablero
+    video_fps: 15.0
+
+puente_web:
+  ros__parameters:
+    broker: "192.168.50.10"
+    puerto_mqtt: 1883
+    usuario: ""        # vacío = carritoNN; la clave va en la variable GRANPRIX_MQTT_CLAVE
+    puerto_http: 8080
+    token_http: ""     # si no está vacío, los POST del tablero piden la cabecera X-Token
+    hz_telemetria: 5.0 # máximo del contrato; Race Control marca OFFLINE tras 3 s sin nada
+    hz_sonda: 5.0      # sonda QoS 1 a granprix/eqNN/conexion
+    ack_max: 0.6       # s sin PUBACK de la sonda -> enlace PERDIDO -> el vigilante frena
+
+registro:
+  ros__parameters:
+    carpeta: "evidencia"
+    fps: 15

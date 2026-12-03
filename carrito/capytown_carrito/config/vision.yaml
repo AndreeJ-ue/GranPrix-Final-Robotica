@@ -1,0 +1,18 @@
+# Calibración de la visión del carrito eq05. La escribe calibrar_vision.py (fase 1).
+# Valores NOMINALES hasta calibrar: no sirven para medir de verdad.
+camara: null            # K, D, ancho, alto  <- calibrar_vision camara
+fov_h: 70.0             # solo si no hay camara ni camera_info
+montaje:                # cámara respecto al centro del carrito; x, z con regla; cabeceo <- calibrar_vision cabeceo
+  x: 0.10
+  y: 0.0
+  z: 0.10
+  cabeceo: 0.0
+  guinada: 0.0
+docks:                  # tag en cada dock: T = [x, y, giro de su normal (rad)], altura del centro; <- calibrar_vision tag
+  1: {T: [0.38, 0.0, 3.14159], altura: 0.10}
+  2: {T: [0.38, 0.0, 3.14159], altura: 0.10}
+  3: {T: [0.38, 0.0, 3.14159], altura: 0.10}
+  4: {T: [0.38, 0.0, 3.14159], altura: 0.10}
+lado: 0.06
+error_max_px: 1.5
+ids_validos: [1, 2, 3, 4]   # o [0, 1, 2, 3]: pregunta pendiente al docente

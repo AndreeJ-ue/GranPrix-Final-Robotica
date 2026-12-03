@@ -1,0 +1,3 @@
+[submodule "vendor/granprix"]
+	path = vendor/granprix
+	url = https://github.com/codeplai/GranPrix.git
