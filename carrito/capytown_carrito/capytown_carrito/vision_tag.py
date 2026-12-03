@@ -28,6 +28,7 @@ import rclpy
 from geometry_msgs.msg import PoseStamped
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from rclpy.time import Time
 from sensor_msgs.msg import CameraInfo, CompressedImage, Image
 from std_msgs.msg import Bool, String
 
@@ -117,7 +118,9 @@ class VisionTag(Node):
             self.pub_video.publish(m)
         if self.activo:
             gris = cv2.cvtColor(c.imagen, cv2.COLOR_BGR2GRAY)        # igual que las fotos de calibración
-            self._medir(gris, self.get_clock().now().to_msg())
+            # sello = hora de la foto (time.time() al leerla), no la de ahora: el piloto descarta las
+            # lecturas viejas y asocia la odometría de ese instante
+            self._medir(gris, Time(nanoseconds=int(c.t * 1e9)).to_msg())
 
     def on_imagen(self, msg):
         if not self.activo:

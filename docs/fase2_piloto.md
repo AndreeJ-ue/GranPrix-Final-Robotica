@@ -36,6 +36,32 @@ Lo que se corrigió gracias a la simulación:
 | El acople giraba a ciegas antes de la primera lectura: `ca` convergía a 0,955 (real 0,988) | Recto y despacio hasta la primera lectura; recalibrar con la pose del fin del lazo |
 | La maniobra frenaba justo en el borde de la tolerancia y el ruido la sacaba (FALLA 2 de 5) | Histéresis: se detiene a ≤ 1 cm y 2°, se acepta hasta 2,4 cm y 3,6° |
 | Con 12 cm de error lateral el control polar giraba 60° y perdía el tag | Retroceso proporcional al error lateral |
+| La lectura del tag se asociaba con la odometría de cuando **llegaba**, no de cuando se tomó la foto | Historial de odometría (2 s) e interpolación al instante de la foto; lecturas de más de 0,30 s se descartan |
+| Un turno retenido de una tanda vieja podía arrancar el carrito | Permiso = turno autorizado **para la tanda en curso** |
+
+### Lecturas viejas y permiso por tanda (tomado de la memoria de Simón, V2.4)
+
+En la simulación de Simón, la latencia de 240 ms de los tags hacía fallar el acople. Su arreglo fue
+descartar lecturas de más de 0,30 s y usar la odometría del instante de la foto (máx. 0,06 s de
+diferencia). Lo mismo, en nuestro piloto:
+
+- `vision_tag` sella `/tag/pose` con la hora de la **foto** (`time.time()` al capturarla).
+- `piloto` guarda la odometría con su hora; `LogicaPiloto.tag` descarta si la edad pasa de
+  `edad_max_tag` (0,30 s) y asocia la odometría interpolada al instante de la foto (`desfase_odom` 0,06 s).
+  Los descartes salen en `/carrito/estado` → `"tags_descartados"`.
+
+Simulación, 8 tandas por caso:
+
+| Latencia foto → piloto | Odometría de la foto (ahora) | Odometría de llegada (antes) |
+|---|---|---|
+| 0 ms | 32/32 vueltas, 0 reintentos | 32/32, 0 reintentos |
+| 150 ms | 32/32, 0 reintentos, pit máx 10,1 s | 32/32, **42 reintentos**, pit máx 20,4 s |
+| 250 ms | 32/32, 0 reintentos | **0/8 tandas terminan** |
+
+**Permiso:** el turno va retenido en el broker. Ahora el carrito solo arranca y se mueve si
+`turno.autorizado` es verdadero, `turno.tanda` es la tanda de `carrera/estado`, la fase es carrera o
+roja y el equipo está en la tanda. Si el permiso cae a mitad de carrera, se detiene con los relojes
+congelados (como en roja) y sigue si vuelve **para la misma tanda**. Si empieza otra tanda, pasa a FALLA.
 
 ## Cambio respecto al lazo abierto del reto: retención de rumbo con la IMU
 

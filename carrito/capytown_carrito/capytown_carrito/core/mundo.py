@@ -28,6 +28,7 @@ class Mundo:
     deriva_odom: Tuple[float, float] = (0.004, 0.01)    # error de escala de la odometría (dist, giro)
     ruido_tag: Tuple[float, float] = (0.002, math.radians(0.3))
     hz_tag: float = 15.0
+    latencia_tag: float = 0.0        # s desde la foto hasta que la lectura llega al piloto
     t_cambio: float = 5.0
     semilla: int = 1
     deriva_recta: float = 0.0        # rad/s de giro espurio al avanzar (un lado empuja más que el otro)
@@ -124,16 +125,19 @@ class Mundo:
 
 def simular(logica, mundo: Mundo, t_max=12 * 60.0, dt=1 / 30.0, tras_iniciar=None):
     """Corre la lógica del piloto contra el mundo. Devuelve dict con vueltas, eventos y llegadas."""
-    logica.carrera({"fase": "carrera", "equipos": [logica.p.equipo]})
-    logica.turno({"autorizado": True})
+    logica.carrera({"tanda": "SIM", "fase": "carrera", "equipos": [logica.p.equipo]})
+    logica.turno({"autorizado": True, "tanda": "SIM"})
     logica.orden("iniciar", 0.0)
-    vueltas, eventos, llegadas = [], [], []
+    vueltas, eventos, llegadas, en_camino = [], [], [], []
     while mundo.t < t_max:
-        logica.odom(mundo.odom)
+        logica.odom(mundo.odom, mundo.t)
         logica.imu(mundo.t, mundo.leer_imu())
         lect = mundo.leer_tag()
         if lect:
-            logica.tag(mundo.t, *lect)
+            en_camino.append((mundo.t, *lect))                 # foto tomada ahora, llega con latencia
+        while en_camino and en_camino[0][0] + mundo.latencia_tag <= mundo.t + 1e-9:
+            t_foto, n, rel = en_camino.pop(0)
+            logica.tag(t_foto, n, rel, ahora=mundo.t)
         for n, msg in mundo.eventos_estacion():
             logica.resultado_estacion(n, msg)
         for n, est in mundo.estado_est.items():

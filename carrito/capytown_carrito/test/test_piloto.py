@@ -100,3 +100,84 @@ def test_imu_invertida_se_apaga_sola():
     L, r = _una_vuelta(2.0, escala_gyro=-2.0)                   # mide el giro al revés
     assert not L.imu_valida and "giro IMU" in L.resumen()["imu"]
     assert r["estado"] == "FIN" and r["validas"] == [True]
+
+
+# ------------------------------------------------------------ lecturas viejas del tag (memoria de Simón, V2.4)
+
+def test_odometria_del_instante_de_la_foto():
+    L = LogicaPiloto()
+    for k in range(10):                                       # 0,1 m/s en x, odometría a 50 Hz
+        L.odom((0.002 * k, 0.0, 0.0), 0.02 * k)
+    assert L._odom_en(0.05)[0] == pytest.approx(0.005)        # interpolada entre muestras
+    assert L._odom_en(0.30) is None                           # 120 ms después de la última: sin odometría
+
+
+def test_lectura_vieja_se_descarta():
+    L = LogicaPiloto()
+    L.odom((0.0, 0.0, 0.0), 10.0)
+    L.tag(9.5, 1, (0.0, 0.0, 0.0), ahora=10.0)                # 0,5 s de edad
+    assert not L.lecturas and L.tags_descartados["vieja"] == 1
+    L.tag(9.95, 1, (0.0, 0.0, 0.0), ahora=10.0)
+    assert len(L.lecturas) == 1
+
+
+def test_tanda_completa_con_latencia_de_camara():
+    """150 ms desde la foto hasta el piloto (más que la Pi5 a 1280x720): con la odometría del
+    instante de la foto, el acople sigue entrando en tolerancia."""
+    L, M = LogicaPiloto(), Mundo(semilla=1, latencia_tag=0.15)
+    r = simular(L, M)
+    assert r["estado"] == "FIN", L.motivo_falla
+    assert r["validas"] == [True] * 4
+    assert max(p.e_pos_despues for p in L.pits) < 0.024
+    assert L.tags_descartados == {"vieja": 0, "sin_odom": 0}
+    assert sum(p.reintentos for p in L.pits) == 0             # con la odometría de llegada: 42 en 8 tandas
+
+
+def test_latencia_excesiva_no_usa_lecturas_viejas():
+    L, M = LogicaPiloto(), Mundo(semilla=1, latencia_tag=0.5)
+    r = simular(L, M, t_max=60)
+    assert r["estado"] == "FALLA" and "tag" in L.motivo_falla   # prefiere parar a acoplar con fotos viejas
+    assert L.tags_descartados["vieja"] > 0 and not L.pits
+
+
+# ------------------------------------------------------------ permiso de Race Control por tanda
+
+def _listo(tanda_estado="T2", tanda_turno="T2", autorizado=True):
+    L = LogicaPiloto()
+    L.odom((0.0, 0.0, 0.0), 0.0)
+    L.carrera({"tanda": tanda_estado, "fase": "carrera", "equipos": [5]})
+    L.turno({"autorizado": autorizado, "tanda": tanda_turno})
+    L.orden("iniciar", 0.0)
+    L.paso(0.1)
+    return L
+
+
+def test_turno_retenido_de_otra_tanda_no_arranca():
+    assert _listo(tanda_turno="T1").estado is Estado.ESPERA
+    assert _listo().estado is Estado.ACOPLANDO
+
+
+def test_sin_permiso_se_detiene_y_sigue_en_la_misma_tanda():
+    L, M = LogicaPiloto(), Mundo(semilla=2)
+    quieto = []
+
+    def revocar_10_s(mundo, logica):
+        logica.turno({"autorizado": not 40 <= mundo.t < 50, "tanda": "SIM"})
+        if 41 <= mundo.t < 50:
+            quieto.append(mundo.pose)
+
+    r = simular(L, M, tras_iniciar=revocar_10_s)
+    assert r["estado"] == "FIN", L.motivo_falla
+    assert max(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in zip(quieto, quieto[1:])) < 1e-9
+    assert r["validas"] == [True] * 4
+
+
+def test_otra_tanda_en_curso_es_falla():
+    L, M = LogicaPiloto(), Mundo(semilla=2)
+
+    def nueva_tanda(mundo, logica):
+        if mundo.t >= 30:
+            logica.carrera({"tanda": "OTRA", "fase": "carrera", "equipos": [5]})
+
+    r = simular(L, M, tras_iniciar=nueva_tanda)
+    assert r["estado"] == "FALLA" and "otra tanda" in L.motivo_falla

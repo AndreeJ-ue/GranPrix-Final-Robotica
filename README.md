@@ -2,13 +2,13 @@
 
 Reto final de Robótica 2026-II, Universidad ESAN. Equipo 05. **Carrera: lunes 7 de diciembre.**
 
-| Dato | Valor |
-|---|---|
-| Integrantes | Andreé, Diego, Sergio, Ernesto _(completar)_ |
-| Carrito | ROSCar Pi5 `roscar9`, tracción diferencial. SSH `pi@10.42.0.1` (wifi del carrito), contenedor `ros2_dev` |
-| Nuestra carpeta en el carrito | `/home/pi/yahboomcar_ws/eq05` (= `/root/yahboomcar_ws/eq05` en el contenedor) |
-| `ROS_DOMAIN_ID` | 20 (lo fija el profe) |
-| Sensores | encoders (`/odom` de `odom_corrector`), IMU (rumbo en las rectas), cámara (AprilTag) |
+| Dato                          | Valor                                                                                                                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Integrantes                   | Guillermo Andreé Julca Del Campo, Diego Andrés Tito Salas, Máximo Simón Contreras Salcedo, Sergio Giovanni Jacobo Jauregui, Ernesto Alonso Anchi Cristóbal |
+| Carrito                       | ROSCar Pi5 `roscar9`, tracción diferencial. SSH `pi@10.42.0.1` (wifi del carrito), contenedor `ros2_dev`                                                   |
+| Nuestra carpeta en el carrito | `/home/pi/yahboomcar_ws/eq05` (= `/root/yahboomcar_ws/eq05` en el contenedor)                                                                              |
+| `ROS_DOMAIN_ID`               | 20 (lo fija el profe)                                                                                                                                      |
+| Sensores                      | encoders (`/odom` de `odom_corrector`), IMU (rumbo en las rectas), cámara (AprilTag)                                                                       |
 
 - **Estado y reparto:** [docs/estado_integracion.md](docs/estado_integracion.md).
 - **Plan y arquitectura:** [PLAN.md](PLAN.md).

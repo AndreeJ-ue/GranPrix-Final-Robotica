@@ -104,13 +104,19 @@ class Piloto(Node):
     # ------------------------------------------------------------ entradas
     def on_odom(self, msg):
         p = msg.pose.pose
-        self.L.odom((p.position.x, p.position.y, yaw(p.orientation)))
+        # hora de llegada: la odometría llega a 50 Hz con poco retraso, y así no dependemos de cómo
+        # selle el bringup. El historial permite asociar cada foto con la odometría de su instante.
+        self.L.odom((p.position.x, p.position.y, yaw(p.orientation)), time.time())
 
     def on_tag(self, msg):
         fid = msg.header.frame_id
         if fid.startswith("dock") and fid[4:].isdigit():
             p = msg.pose
-            self.L.tag(time.time(), int(fid[4:]), (p.position.x, p.position.y, yaw(p.orientation)))
+            st = msg.header.stamp
+            ahora = time.time()
+            # vision_tag sella con la hora de la foto (time.time() de la captura); sin sello, la de llegada
+            t_foto = st.sec + st.nanosec * 1e-9 if st.sec > 0 else ahora
+            self.L.tag(t_foto, int(fid[4:]), (p.position.x, p.position.y, yaw(p.orientation)), ahora=ahora)
 
     def on_est_estado(self, msg):
         m = _json(msg)

@@ -53,6 +53,8 @@ class Parametros:
     k_rumbo: float = 0.0            # retención de rumbo con la IMU en la recta (0 = lazo abierto puro)
     w_rumbo_max: float = 0.15       # rad/s máximo de esa corrección
     sesgo_alpha: float = 0.02       # paso del estimador del sesgo del giróscopo (con el carrito quieto)
+    edad_max_tag: float = 0.30      # s: una lectura más vieja que esto se descarta (memoria de Simón, V2.4)
+    desfase_odom: float = 0.06      # s: máxima distancia entre la foto y la odometría que se le asocia
 
 
 @dataclass
@@ -83,13 +85,18 @@ class LogicaPiloto:
         self.pieza: Optional[str] = None
         self.pose_odom: Optional[Pose] = None
         self.map_odom: Pose = (0.0, 0.0, 0.0)
-        self.lecturas: List[Tuple[float, Pose, Pose]] = []     # (t, rel en el dock, odom en ese instante)
+        self.lecturas: List[Tuple[float, Pose, Pose]] = []     # (t de la foto, rel en el dock, odom en ese instante)
+        self.hist_odom: List[Tuple[float, Pose]] = []          # (t, pose_odom) de los últimos ~2 s
+        self.tags_descartados = {"vieja": 0, "sin_odom": 0}
         self.t_usada = -1.0
         self.odom_fin_lazo: Optional[Pose] = None
         self.tramo = None
         self.t_tramo = 0.0
         self.inicio_tramo: Optional[Pose] = None
-        self.autorizado = False
+        self.autorizado = False             # turno.autorizado, y solo si es para la tanda en curso
+        self.tanda: Optional[str] = None            # la de granprix/carrera/estado
+        self.tanda_turno: Optional[str] = None      # la de granprix/eq05/turno
+        self.tanda_activa: Optional[str] = None     # la tanda en la que arrancamos
         self.fase: Optional[str] = None
         self.en_tanda = False
         self.roja = False
@@ -120,13 +127,47 @@ class LogicaPiloto:
 
     # ================================================================ entradas
 
-    def odom(self, pose: Pose):
+    def odom(self, pose: Pose, t: Optional[float] = None):
+        """Con `t` (hora de la odometría) se guarda un historial para asociar cada foto con la
+        odometría de su instante, no con la del momento en que llega la lectura."""
         self.pose_odom = pose
+        if t is not None:
+            self.hist_odom.append((t, pose))
+            if self.hist_odom[0][0] < t - 2.0:
+                self.hist_odom = [x for x in self.hist_odom if x[0] >= t - 2.0]
 
-    def tag(self, t: float, dock: int, rel: Pose):
-        if dock == self.dock and self.pose_odom is not None:
-            self.lecturas.append((t, rel, self.pose_odom))
-            del self.lecturas[:-20]
+    def _odom_en(self, t: float) -> Optional[Pose]:
+        """Odometría del instante `t`, interpolada; None si no hay una muestra a menos de `desfase_odom`."""
+        h = self.hist_odom
+        if not h:
+            return self.pose_odom                   # sin historial (nodo viejo o prueba): la última
+        i = next((k for k, x in enumerate(h) if x[0] >= t), len(h))
+        if 0 < i < len(h):
+            (t0, p0), (t1, p1) = h[i - 1], h[i]
+            if t1 - t0 > 2 * self.p.desfase_odom:
+                cerca = min((h[i - 1], h[i]), key=lambda x: abs(x[0] - t))
+                return cerca[1] if abs(cerca[0] - t) <= self.p.desfase_odom else None
+            a = (t - t0) / (t1 - t0) if t1 > t0 else 0.0
+            return (p0[0] + a * (p1[0] - p0[0]), p0[1] + a * (p1[1] - p0[1]), wrap(p0[2] + a * wrap(p1[2] - p0[2])))
+        tc, pc = h[0] if i == 0 else h[-1]
+        return pc if abs(tc - t) <= self.p.desfase_odom else None
+
+    def tag(self, t: float, dock: int, rel: Pose, ahora: Optional[float] = None):
+        """Lectura del tag tomada en `t` (hora de la foto). Con `ahora` (hora de llegada) se descarta
+        si tiene más de `edad_max_tag`: con el carrito moviéndose, una foto vieja resetearía la pose
+        a donde estaba hace un rato (en la simulación de Simón, V2.4, la latencia de 240 ms hacía
+        fallar el acople). La odometría que se le asocia es la del instante de la foto."""
+        if dock != self.dock or self.pose_odom is None:
+            return
+        if ahora is not None and not -0.05 <= ahora - t <= self.p.edad_max_tag:
+            self.tags_descartados["vieja"] += 1
+            return
+        od = self._odom_en(t)
+        if od is None:
+            self.tags_descartados["sin_odom"] += 1
+            return
+        self.lecturas.append((t, rel, od))
+        del self.lecturas[:-20]
 
     def imu(self, t: float, wz: float):
         """Velocidad angular z del giróscopo (rad/s). Integra el rumbo; con el carrito quieto
@@ -149,10 +190,19 @@ class LogicaPiloto:
     def carrera(self, msg: Optional[dict]):
         if msg:
             self.fase = msg.get("fase")
+            self.tanda = msg.get("tanda")
             self.en_tanda = self.p.equipo in msg.get("equipos", [])
 
     def turno(self, msg: Optional[dict]):
         self.autorizado = contrato.autorizado(msg)
+        self.tanda_turno = msg.get("tanda") if msg else None
+
+    @property
+    def permiso(self) -> bool:
+        """Turno autorizado PARA la tanda en curso. El turno va retenido en el broker: uno viejo de
+        otra tanda no puede arrancar ni mover el carrito (problema que Simón vio en V2.4)."""
+        return (self.autorizado and self.tanda_turno == self.tanda
+                and self.fase in ("carrera", "roja") and self.en_tanda)
 
     def bandera(self, color: str):
         self.roja = (color or "").strip().lower() == "roja"
@@ -189,7 +239,8 @@ class LogicaPiloto:
         return {"estado": self.estado.value, "modo": self.modo, "dock": self.dock, "vuelta": self.vuelta,
                 "pieza": self.pieza, "cd": round(self.cal.cd, 4), "ca": round(self.cal.ca, 4),
                 "reintentos": self.reintentos, "pose": None if pm is None else [round(x, 4) for x in pm],
-                "falla": self.motivo_falla or None,
+                "falla": self.motivo_falla or None, "permiso": self.permiso,
+                "tags_descartados": dict(self.tags_descartados),
                 "imu": None if self.yaw_imu is None else ("ok" if self.imu_valida else self.motivo_imu)}
 
     # ================================================================ ciclo
@@ -201,14 +252,19 @@ class LogicaPiloto:
         msgs: List[tuple] = []
         if self.pose_odom is None:
             return 0.0, 0.0, msgs
+        if (self.fsm.estado not in (Estado.ESPERA, Estado.FIN, Estado.FALLA)
+                and self.tanda is not None and self.tanda != self.tanda_activa):
+            self._falla(t, f"empezó otra tanda ({self.tanda}); la nuestra era {self.tanda_activa}", msgs)
+            return 0.0, 0.0, msgs
         if self._pausa(t):
             self._quieto(t, 0.0, 0.0)
             return 0.0, 0.0, msgs
         e = self.fsm.estado
         v = w = 0.0
         if e is Estado.ESPERA:
-            if self.pedido_iniciar and self.autorizado and self.fase == "carrera":
+            if self.pedido_iniciar and self.permiso and self.fase == "carrera":
                 self.pedido_iniciar = False
+                self.tanda_activa = self.tanda
                 self._a_medir(t, Estado.ACOPLANDO, "inicio")
                 self.pit = RegistroPit(self.vuelta, self.dock, t)
         elif e is Estado.NAVEGANDO:
@@ -415,8 +471,11 @@ class LogicaPiloto:
             self.fsm.ir(Estado.FALLA, t, motivo)
 
     def _pausa(self, t) -> bool:
-        """Bandera roja o vigilante frenando: todo quieto y los relojes de los estados congelados."""
-        if self.roja or self.detenido:
+        """Bandera roja, vigilante frenando o sin permiso de Race Control para esta tanda: todo
+        quieto y los relojes de los estados congelados. Si el permiso vuelve para la MISMA tanda,
+        sigue donde estaba (como tras la roja)."""
+        corriendo = self.fsm.estado not in (Estado.ESPERA, Estado.FIN, Estado.FALLA)
+        if self.roja or self.detenido or (corriendo and not self.permiso):
             if self.pausa_desde is None:
                 self.pausa_desde = t
             return True
