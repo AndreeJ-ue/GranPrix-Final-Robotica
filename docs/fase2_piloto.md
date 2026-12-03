@@ -63,6 +63,24 @@ Simulación, 8 tandas por caso:
 roja y el equipo está en la tanda. Si el permiso cae a mitad de carrera, se detiene con los relojes
 congelados (como en roja) y sigue si vuelve **para la misma tanda**. Si empieza otra tanda, pasa a FALLA.
 
+## Estaciones compartidas: 5 equipos por tanda
+
+Los 5 carritos comparten las 4 cruces y el turno es por orden de llegada. El carrito **no puede leer**
+`granprix/estacion/<n>/turno` (ACL del contrato), así que la ocupación se deduce del estado:
+
+- **`CAMBIANDO` o `LISTA` sin solicitud nuestra = otro carrito en la cruz.** En la recta, el piloto
+  frena a `cola` (45 cm) de la cruz en `EN_COLA`, con el reloj del tramo congelado, y sigue al liberarse.
+- **`CAMBIANDO` es nuestro** solo si la estación cambia a ese estado después de nuestra solicitud.
+- **Rechazo sin nuestro `CAMBIANDO`** = no admitida (turno ajeno): espera en la cruz hasta que la
+  estación vuelva a `ESPERANDO`, sin gastar reintentos (máx. 3; luego cuenta como reintento).
+- **Punto ciego:** mientras otro carrito acopla, la estación está en `ESPERANDO` igual que si nos
+  esperara. Lo cierra el turno de la estación (`leer_turno_estacion: true` en `puente_web`, si el profe
+  lo habilita) o un freno con lidar en el vigilante (por probar).
+
+Simulación con otros equipos (12 tandas, 2 llegadas por estación y minuto): sin cola, 8 de 12 tandas
+entran a una cruz ocupada; con cola, 0 de 12, 48/48 vueltas válidas y ~10 s más por tanda. Con la fase
+de acople del otro alargada a 10 s, la cola por estado choca en 10 de 12 y con el turno en 0.
+
 ## Cambio respecto al lazo abierto del reto: retención de rumbo con la IMU
 
 El profe permite corregir en lazo cerrado si se documenta qué cambió y cómo (2 de diciembre). Esto es lo único que cambia:

@@ -55,6 +55,9 @@ class Parametros:
     sesgo_alpha: float = 0.02       # paso del estimador del sesgo del giróscopo (con el carrito quieto)
     edad_max_tag: float = 0.30      # s: una lectura más vieja que esto se descarta (memoria de Simón, V2.4)
     desfase_odom: float = 0.06      # s: máxima distancia entre la foto y la odometría que se le asocia
+    cola: float = 0.45              # m antes de la cruz donde espera si la estación está ocupada
+    no_admitidas_max: int = 3       # rechazos sin haber visto nuestro CAMBIANDO antes de contar reintento
+    t_reintentar_cola: float = 4.0  # s en la cruz sin cambio de estado: vuelve a pedir igual
 
 
 @dataclass
@@ -103,6 +106,17 @@ class LogicaPiloto:
         self.pedido_iniciar = False
         self.resultado: Optional[dict] = None
         self.estado_estacion = {}
+        # 5 equipos comparten las 4 cruces. El carrito NO puede leer granprix/estacion/<n>/turno
+        # (ACL del contrato): la ocupación se deduce del estado. Si el profe lo habilita, el turno
+        # llega por estacion_turno y manda sobre la deducción.
+        self.turno_estacion = {}                    # n -> equipo con el turno (None = nadie)
+        self.cambios_estacion = {n: 0 for n in (1, 2, 3, 4)}
+        self.marca_estacion = 0                     # cambios de la estación del dock al pedir o encolar
+        self.vio_cambiando = False                  # la estación pasó a CAMBIANDO después de nuestra solicitud
+        self.no_admitidas = 0
+        self.cola_desde: Optional[float] = None
+        self.cola_en_cruz = False
+        self.nav_restante: Optional[float] = None   # límite de NAVEGANDO que quedaba al encolar
         self.modo = "midiendo"
         self.t_modo = 0.0
         self.reintentos = 0
@@ -209,7 +223,31 @@ class LogicaPiloto:
 
     def estacion_estado(self, n: int, msg: Optional[dict]):
         if msg:
-            self.estado_estacion[n] = msg.get("estado")
+            nuevo = msg.get("estado")
+            if nuevo != self.estado_estacion.get(n):
+                self.cambios_estacion[n] = self.cambios_estacion.get(n, 0) + 1
+                # CAMBIANDO es nuestro solo si llega DESPUÉS de nuestra solicitud y el turno (si se
+                # conoce) es nuestro: puede estar atendiendo a otro equipo
+                if (n == self.dock and nuevo == "CAMBIANDO" and self.fsm.estado is Estado.ESPERANDO
+                        and self._turno_propio(n)):
+                    self.vio_cambiando = True
+            self.estado_estacion[n] = nuevo
+
+    def estacion_turno(self, n: int, msg: Optional[dict]):
+        """granprix/estacion/<n>/turno, solo si el ACL del curso deja leerlo al carrito."""
+        if msg is not None:
+            self.turno_estacion[n] = msg.get("equipo")
+
+    def _turno_propio(self, n: int) -> bool:
+        return n not in self.turno_estacion or self.turno_estacion[n] == self.p.equipo
+
+    def estacion_ocupada(self, n: int) -> bool:
+        """Hay (o está por haber) otro carrito en la cruz n."""
+        if n in self.turno_estacion:
+            return self.turno_estacion[n] not in (None, self.p.equipo)
+        # sin turno: CAMBIANDO o LISTA = otro carrito en la cruz. ESPERANDO es ambiguo (otro
+        # acoplando o la estación esperándonos): ahí solo el lidar lo resolvería
+        return self.estado_estacion.get(n) in ("CAMBIANDO", "LISTA")
 
     def resultado_estacion(self, n: int, msg: Optional[dict]):
         if n == self.dock and contrato.resultado_es_nuestro(msg, self.p.equipo):
@@ -267,6 +305,8 @@ class LogicaPiloto:
                 self.tanda_activa = self.tanda
                 self._a_medir(t, Estado.ACOPLANDO, "inicio")
                 self.pit = RegistroPit(self.vuelta, self.dock, t)
+        elif e is Estado.NAVEGANDO and self._llego_a_cola(t):
+            self._a_cola(t, en_cruz=False)
         elif e is Estado.NAVEGANDO:
             v, w = perfil(t - self.t_tramo, self.tramo, self.p.v, self.p.w)
             if v > 0.0:
@@ -278,6 +318,8 @@ class LogicaPiloto:
                 self.odom_fin_lazo = self.pose_odom
                 self.acople.reiniciar()
                 v, w = self._acoplando(t, msgs)
+        elif e is Estado.EN_COLA:
+            self._en_cola(t)
         elif e is Estado.ACOPLANDO:
             v, w = self._acoplando(t, msgs)
         elif e is Estado.ESPERANDO:
@@ -399,6 +441,7 @@ class LogicaPiloto:
             self.solicitud_msg = contrato.solicitud(self.p.equipo, self.dock, *rel, ts=t)
             msgs.append(("solicitud", self.solicitud_msg))
             self.resultado, self.reenviado, self.t_solicitud = None, False, t
+            self.vio_cambiando = False
             self.fsm.ir(Estado.ESPERANDO, t, "en tolerancia")
         else:
             self._reintentar(t, msgs, f"fuera de tolerancia: {e_pos * 100:.1f} cm, {math.degrees(e_ang):.1f}°")
@@ -424,7 +467,7 @@ class LogicaPiloto:
         if self.resultado is not None:
             self._intercambio(t, msgs)
             return
-        if self.estado_estacion.get(self.dock) == "CAMBIANDO":
+        if self.vio_cambiando:
             self.fsm.ir(Estado.INTERCAMBIO, t, "estación cambiando")
         elif not self.reenviado and t - self.t_solicitud > self.p.reenvio:
             self.reenviado = True                    # la estación quizá no lo vio: mismo mensaje
@@ -436,11 +479,20 @@ class LogicaPiloto:
             return
         self.resultado = None
         if not r.get("ok"):
-            self._reintentar(t, msgs, "la estación rechazó la solicitud")
+            motivo = str(r.get("motivo") or r.get("error") or "").lower()
+            de_pose = "pose" in motivo or "toler" in motivo
+            if self.vio_cambiando or de_pose or self.no_admitidas >= self.p.no_admitidas_max:
+                self._reintentar(t, msgs, "la estación rechazó la solicitud")
+            else:
+                # sin nuestro CAMBIANDO: la estación no nos admitió (turno de otro equipo o no estaba
+                # en ESPERANDO). No es culpa del acople: esperar en la cruz, sin gastar reintentos
+                self.no_admitidas += 1
+                self._a_cola(t, en_cruz=True)
             return
         if self.fsm.estado is Estado.ESPERANDO:
             self.fsm.ir(Estado.INTERCAMBIO, t, "resultado sin ver CAMBIANDO")
         self.pieza = r.get("pieza_dejo")
+        self.no_admitidas = 0
         msgs.append(("evento", contrato.evento_pit(self.p.equipo, self.dock, "pit_ok", ts=t)))
         if self.pit is not None:
             self.pit.t_pit, self.pit.cd, self.pit.ca, self.pit.pieza = t - self.pit.llegada, self.cal.cd, self.cal.ca, self.pieza
@@ -460,10 +512,43 @@ class LogicaPiloto:
         self.inicio_tramo = self.pose_map
         self.tramo = planear(self.inicio_tramo, sig, self.cal.cd, self.cal.ca, self.p.v, self.p.w,
                              quedar_antes=self.p.pre_dock)
-        self.dock, self.t_tramo, self.reintentos = sig, t, 0
+        self.dock, self.t_tramo, self.reintentos, self.no_admitidas = sig, t, 0, 0
         self.yaw_inicio, self.giro_imu = self.yaw_imu, None
         self.lecturas.clear()
         self.fsm.ir(Estado.NAVEGANDO, t, f"hacia E{sig}", limite=1.5 * self.tramo.t_previsto + 2.0)
+
+    # ================================================================ cola (estación compartida)
+
+    def _llego_a_cola(self, t) -> bool:
+        """En la recta, a `cola` m o menos de la cruz y la estación ocupada por otro."""
+        tn = t - self.t_tramo
+        if tn < self.tramo.t_giro or not self.estacion_ocupada(self.dock):
+            return False
+        falta = max(self.tramo.t_previsto - tn, 0.0) * self.p.v     # m comandados hasta el fin del lazo
+        return falta <= self.p.cola - self.p.pre_dock + 1e-9
+
+    def _a_cola(self, t, en_cruz: bool):
+        self.cola_desde, self.cola_en_cruz = t, en_cruz
+        self.marca_estacion = self.cambios_estacion.get(self.dock, 0)
+        if self.fsm.estado is Estado.NAVEGANDO and self.fsm.limite is not None:
+            self.nav_restante = self.fsm.limite - self.fsm.en_estado(t)
+        donde = "en la cruz" if en_cruz else f"a {self.p.cola * 100:.0f} cm de la cruz"
+        self.fsm.ir(Estado.EN_COLA, t, f"E{self.dock} ocupada: espera {donde}")
+
+    def _en_cola(self, t):
+        n = self.dock
+        if not self.cola_en_cruz:
+            if not self.estacion_ocupada(n):                        # se fue: sigue la recta donde estaba
+                self.t_tramo += t - self.cola_desde
+                self.cola_desde = None
+                self.fsm.ir(Estado.NAVEGANDO, t, f"E{n} libre", limite=self.nav_restante)
+            return
+        # en la cruz: volver a pedir cuando la estación nos espere (cambió a ESPERANDO, o tras un rato)
+        cambio = self.cambios_estacion.get(n, 0) > self.marca_estacion
+        espera = self.estado_estacion.get(n) in ("ESPERANDO", None) and self._turno_propio(n)
+        if espera and (cambio or t - self.cola_desde >= self.p.t_reintentar_cola):
+            self.cola_desde = None
+            self._a_medir(t, Estado.ACOPLANDO, f"E{n} nos espera")
 
     def _falla(self, t, motivo, msgs):
         self.motivo_falla = motivo
@@ -485,6 +570,8 @@ class LogicaPiloto:
             self.t_tramo += dt
             self.t_modo += dt
             self.t_solicitud += dt
+            if self.cola_desde is not None:
+                self.cola_desde += dt
             self.pausa_desde = None
         return False
 

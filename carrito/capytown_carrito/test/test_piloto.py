@@ -32,21 +32,27 @@ def test_recalibracion_converge_con_escalas_malas():
     assert sum(antes[12:]) / 4 < 0.5 * sum(antes[1:5]) / 4   # la última vuelta llega mucho mejor que la primera
 
 
-def test_estacion_que_rechaza_no_es_intervencion():
+@pytest.mark.parametrize("motivo, reintento", [(None, False), ("pose fuera de tolerancia", True)])
+def test_estacion_que_rechaza_no_es_intervencion(motivo, reintento):
+    """Un rechazo sin motivo y sin nuestro CAMBIANDO es 'no admitida' (turno de otro): espera en la
+    cruz sin gastar reintentos. Si el motivo es la pose, es un reintento. Ninguno es intervención."""
     L, M = LogicaPiloto(), Mundo(semilla=3)
     rechazada = {"listo": False}
+    extra = {"motivo": motivo} if motivo else {}
 
     def rechazar_una(mundo, logica):
         if not rechazada["listo"] and logica.estado is Estado.ESPERANDO and logica.dock == 2:
             mundo.solicitud = lambda msg: (mundo._pendientes.append(
-                (mundo.t + 0.2, msg["dock"], {"v": 1, "ts": mundo.t + 0.2, "equipo": msg["equipo"], "ok": False})),
+                (mundo.t + 0.2, msg["dock"], {"v": 1, "ts": mundo.t + 0.2, "equipo": msg["equipo"], "ok": False, **extra})),
                 setattr(mundo, "solicitud", Mundo.solicitud.__get__(mundo)))
             rechazada["listo"] = True
 
     r = simular(L, M, tras_iniciar=rechazar_una)
     assert r["estado"] == "FIN", L.motivo_falla
     assert r["validas"] == [True] * 4
-    assert any(e["tipo"] == "reintento" for e in r["eventos"])
+    assert any(e["tipo"] == "reintento" for e in r["eventos"]) == reintento
+    assert not [e for e in r["eventos"] if e["tipo"] == "intervencion"]
+    assert any(x[1] is Estado.EN_COLA for x in L.fsm.historial) != reintento
 
 
 def test_bandera_roja_detiene_y_reanuda():
@@ -181,3 +187,51 @@ def test_otra_tanda_en_curso_es_falla():
 
     r = simular(L, M, tras_iniciar=nueva_tanda)
     assert r["estado"] == "FALLA" and "otra tanda" in L.motivo_falla
+
+
+# ------------------------------------------------------------ 5 equipos: estaciones compartidas
+
+@pytest.mark.parametrize("semilla", [1, 2, 3])
+def test_otros_equipos_con_turno_de_estacion(semilla):
+    """Otros carritos llegan a las cruces (2 por estación y minuto). Si el carrito pudiera leer el
+    turno de la estación, espera antes de la cruz y nunca entra a una ocupada."""
+    L, M = LogicaPiloto(), Mundo(semilla=semilla, otros=2.0, publicar_turno=True)
+    r = simular(L, M)
+    assert r["estado"] == "FIN", L.motivo_falla
+    assert r["validas"] == [True] * 4
+    assert M.ocupaciones > 10 and M.choques == 0
+    assert any(x[1] is Estado.EN_COLA for x in L.fsm.historial)
+    assert sum(p.reintentos for p in L.pits) == 0            # esperar no gasta reintentos
+
+
+@pytest.mark.parametrize("semilla", [1, 2, 3])
+def test_otros_equipos_solo_con_estado(semilla):
+    """Sin el turno (ACL actual): CAMBIANDO o LISTA de otro bastan para esperar. Con la fase de
+    acople del otro en 0 s (lo único que el estado no muestra), no hay choques."""
+    L, M = LogicaPiloto(), Mundo(semilla=semilla, otros=2.0, fases_otro=(0.0, 6.0, 2.0))
+    r = simular(L, M)
+    assert r["estado"] == "FIN", L.motivo_falla
+    assert r["validas"] == [True] * 4
+    assert M.ocupaciones > 10 and M.choques == 0
+
+
+def test_cambiando_de_otro_equipo_no_es_nuestro():
+    L = LogicaPiloto()
+    L.odom((0.0, 0.0, 0.0), 0.0)
+    L.carrera({"tanda": "T", "fase": "carrera", "equipos": [5]})
+    L.turno({"autorizado": True, "tanda": "T"})
+    L.tanda_activa = "T"
+    L.estacion_estado(1, {"estado": "CAMBIANDO"})            # atiende a otro desde antes
+    L.fsm.ir(Estado.ACOPLANDO, 0.0)
+    L.fsm.ir(Estado.ESPERANDO, 0.0)
+    L.solicitud_msg, L.t_solicitud = {"dock": 1}, 0.0
+    L.paso(0.1)
+    assert L.estado is Estado.ESPERANDO                       # antes pasaba a INTERCAMBIO
+    L.estacion_turno(1, {"equipo": 3})
+    L.estacion_estado(1, {"estado": "LISTA"})
+    L.estacion_estado(1, {"estado": "CAMBIANDO"})            # cambia, pero el turno es del 3
+    assert not L.vio_cambiando
+    L.estacion_turno(1, {"equipo": 5})
+    L.estacion_estado(1, {"estado": "LISTA"})
+    L.estacion_estado(1, {"estado": "CAMBIANDO"})
+    assert L.vio_cambiando

@@ -184,3 +184,14 @@ def test_declarar_usa_el_subtipo_elegido(p, curso):
     with pytest.raises(ValueError):
         p.comando("acelerar", 3.0)
     assert len(p.intervenciones) == 1
+
+
+def test_turno_de_estacion_solo_si_se_habilita():
+    """El ACL actual no deja al carrito leer granprix/estacion/+/turno: por defecto ni se suscribe."""
+    p = LogicaPuente(EQ)
+    assert not any("turno" in t and "estacion" in t for t, _ in p.suscripciones())
+    assert p.entrante("granprix/estacion/2/turno", b'{"v": 1, "ts": 1, "equipo": 3}') == []
+    p = LogicaPuente(EQ, leer_turno_estacion=True)
+    assert ("granprix/estacion/+/turno", 1) in p.suscripciones()
+    (ros, data), = p.entrante("granprix/estacion/2/turno", b'{"v": 1, "ts": 1, "equipo": 3}')
+    assert ros == "/estacion/turno" and json.loads(data) == {"n": 2, "msg": {"v": 1, "ts": 1, "equipo": 3}}

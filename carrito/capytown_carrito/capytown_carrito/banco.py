@@ -71,6 +71,11 @@ class Banco(Node):
             ts = time.time()
             self.pits.append((n, ts))
             self.pub_est.publish(String(data=json.dumps({"n": n, "msg": self._m(estado="LISTA")})))
+
+            def se_fue():                      # el carrito se aleja: la estación vuelve a esperar
+                t_sal.cancel()
+                self.pub_est.publish(String(data=json.dumps({"n": n, "msg": self._m(estado="ESPERANDO")})))
+            t_sal = self.create_timer(4.0, se_fue)
             self.pub_res.publish(String(data=json.dumps({"n": n, "msg": {"v": 1, "ts": ts, "equipo": s["equipo"], "ok": True,
                                                                          "pieza_dejo": deja, "t_cambio": self.t_cambio}})))
         timer = self.create_timer(self.t_cambio, listo)

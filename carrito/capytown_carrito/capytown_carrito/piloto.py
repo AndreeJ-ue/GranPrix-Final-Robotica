@@ -13,6 +13,7 @@ Suscribe
   /granprix/bandera      String: verde | roja
   /estacion/estado       String JSON {"n": 2, "msg": {...}}
   /estacion/resultado    String JSON {"n": 2, "msg": {...}}
+  /estacion/turno        String JSON {"n": 2, "msg": {"equipo": 5}} (opcional: el ACL actual no lo deja leer)
   /granprix/orden        String JSON {"cmd": "iniciar" | "reset_carrito" | ...}
   /vigilante/estado      String: "ok" o el motivo de parada (pausa los relojes del tramo)
   <topico_imu>           sensor_msgs/Imu (/imu en el carrito, /imu/data_raw en el simulador):
@@ -92,6 +93,7 @@ class Piloto(Node):
         self.create_subscription(String, "/granprix/bandera", lambda m: self.L.bandera(m.data), 10)
         self.create_subscription(String, "/estacion/estado", self.on_est_estado, 10)
         self.create_subscription(String, "/estacion/resultado", self.on_est_resultado, 10)
+        self.create_subscription(String, "/estacion/turno", self.on_est_turno, 10)
         self.create_subscription(String, "/granprix/orden", self.on_orden, 10)
         self.create_subscription(String, "/vigilante/estado", lambda m: self.L.vigilante(m.data), 10)
         self.create_subscription(Imu, gp("topico_imu"),
@@ -122,6 +124,11 @@ class Piloto(Node):
         m = _json(msg)
         if m and "n" in m:
             self.L.estacion_estado(int(m["n"]), m.get("msg"))
+
+    def on_est_turno(self, msg):
+        m = _json(msg)
+        if m and "n" in m:
+            self.L.estacion_turno(int(m["n"]), m.get("msg"))
 
     def on_est_resultado(self, msg):
         m = _json(msg)

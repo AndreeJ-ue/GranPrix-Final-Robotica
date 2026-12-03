@@ -44,6 +44,14 @@ class Mundo:
     pits: List[dict] = field(default_factory=list)              # resultados ok (para Race Control)
     rechazos: int = 0
     wz: float = 0.0                  # velocidad angular real del último paso
+    # otros equipos (5 por tanda, mismas cruces, turno por orden de llegada)
+    otros: float = 0.0               # llegadas de otros carritos por estación y por minuto
+    publicar_turno: bool = False     # True si el carrito pudiera leer granprix/estacion/<n>/turno
+    fases_otro: Tuple[float, float, float] = (4.0, 6.0, 2.0)   # s acoplando (ESPERANDO), CAMBIANDO, LISTA
+    otro: Dict[int, tuple] = field(default_factory=dict)        # n -> (fase, t_fin)
+    turno_est: Dict[int, Optional[int]] = field(default_factory=lambda: {n: None for n in (1, 2, 3, 4)})
+    choques: int = 0                 # pasos con nuestro carrito en una cruz ocupada por otro
+    ocupaciones: int = 0
 
     def __post_init__(self):
         self.rng = random.Random(self.semilla)
@@ -86,7 +94,8 @@ class Mundo:
     def solicitud(self, msg: dict):
         n = msg["dock"]
         p = msg["pose"]
-        if math.hypot(p["dx"], p["dy"]) > TOL_POS or abs(math.radians(p["dth"])) > TOL_ANG or self.estado_est[n] == "CAMBIANDO":
+        if (math.hypot(p["dx"], p["dy"]) > TOL_POS or abs(math.radians(p["dth"])) > TOL_ANG
+                or self.estado_est[n] != "ESPERANDO" or n in self.otro):
             self.rechazos += 1
             self._pendientes.append((self.t + 0.2, n, {"v": 1, "ts": self.t + 0.2, "equipo": msg["equipo"], "ok": False}))
             return
@@ -107,6 +116,39 @@ class Mundo:
                 self.pits.append({"estacion": n, "ts": msg["ts"]})
             self.estado_est[n] = "LISTA" if msg["ok"] else self.estado_est[n]
         return [(n, msg) for _, n, msg in listos]
+
+    def distancia_cruz(self, n) -> float:
+        x, y, _ = self.pose
+        dx, dy, _ = pose_dock(n)
+        return math.hypot(x - dx, y - dy)
+
+    def actualizar_estaciones(self, dt):
+        """Cada paso: la estación vuelve a ESPERANDO cuando nuestro carrito se va, y otros equipos
+        llegan a las cruces (solo si nuestro carrito no está cerca: por orden de llegada, si ya
+        estamos ahí, el turno es nuestro)."""
+        for n in (1, 2, 3, 4):
+            if n in self.otro:
+                fase, t_fin = self.otro[n]
+                if self.distancia_cruz(n) < 0.25:
+                    self.choques += 1
+                if self.t >= t_fin:
+                    sig = {"ESPERANDO": "CAMBIANDO", "CAMBIANDO": "LISTA", "LISTA": None}[fase]
+                    if sig is None:
+                        del self.otro[n]
+                        self.estado_est[n], self.turno_est[n] = "ESPERANDO", None
+                    else:
+                        dur = self.fases_otro[("ESPERANDO", "CAMBIANDO", "LISTA").index(sig)]
+                        self.otro[n] = (sig, self.t + dur)
+                        self.estado_est[n] = sig
+                continue
+            if self.estado_est[n] == "LISTA" and self.distancia_cruz(n) > 0.35:
+                self.estado_est[n] = "ESPERANDO"                 # nuestro carrito ya se fue
+            libre = self.estado_est[n] == "ESPERANDO" and not any(x[1] == n for x in self._pendientes)
+            if (self.otros > 0 and libre and self.distancia_cruz(n) > 0.8
+                    and self.rng.random() < self.otros / 60.0 * dt):
+                self.otro[n] = ("ESPERANDO", self.t + self.fases_otro[0])
+                self.turno_est[n] = 9                            # otro equipo
+                self.ocupaciones += 1
 
     # ------------------------------------------------------------ Race Control
     def validar_vueltas(self, vueltas: List[dict], tol=1.0) -> List[bool]:
@@ -140,8 +182,13 @@ def simular(logica, mundo: Mundo, t_max=12 * 60.0, dt=1 / 30.0, tras_iniciar=Non
             logica.tag(t_foto, n, rel, ahora=mundo.t)
         for n, msg in mundo.eventos_estacion():
             logica.resultado_estacion(n, msg)
+        mundo.actualizar_estaciones(dt)
         for n, est in mundo.estado_est.items():
             logica.estacion_estado(n, {"estado": est})
+            if mundo.publicar_turno:
+                cerca = mundo.distancia_cruz(n) < 0.3 and n not in mundo.otro
+                logica.estacion_turno(n, {"equipo": mundo.turno_est[n] if n in mundo.otro else
+                                          (logica.p.equipo if cerca else None)})
         antes = logica.estado.value
         v, w, msgs = logica.paso(mundo.t)
         if antes == "NAVEGANDO" and logica.estado.value == "ACOPLANDO":

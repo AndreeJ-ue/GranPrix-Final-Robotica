@@ -12,7 +12,8 @@ MQTT (usuario carritoNN; la clave va en GRANPRIX_MQTT_CLAVE, nunca como parámet
 ROS:
   publica   /granprix/enlace (Bool 10 Hz; False en cuanto el broker deja de confirmar la sonda),
             /granprix/estado, /granprix/turno, /granprix/bandera, /estacion/estado,
-            /estacion/resultado (JSON {"n", "msg"}), /granprix/orden (órdenes del tablero)
+            /estacion/resultado (JSON {"n", "msg"}), /granprix/orden (órdenes del tablero),
+            /estacion/turno (solo con leer_turno_estacion: true, si el ACL del curso lo permite)
   suscribe  /carrito/estado, /carrito/evento, /carrito/vuelta, /estacion/solicitud, /odom
 HTTP (0.0.0.0:puerto_http):
   GET  /             web/index.html
@@ -58,18 +59,18 @@ class PuenteWeb(Node):
         self.declare_parameters("", [
             ("equipo", 5), ("broker", "192.168.50.10"), ("puerto_mqtt", 1883), ("usuario", ""),
             ("puerto_http", 8080), ("token_http", ""), ("hz_telemetria", 5.0), ("hz_sonda", 5.0),
-            ("ack_max", 0.6),
+            ("ack_max", 0.6), ("leer_turno_estacion", False),
         ])
         gp = lambda n: self.get_parameter(n).value
         self.equipo = gp("equipo")
         self.lock = threading.Lock()
-        self.L = LogicaPuente(self.equipo, ack_max=gp("ack_max"))
+        self.L = LogicaPuente(self.equipo, ack_max=gp("ack_max"), leer_turno_estacion=gp("leer_turno_estacion"))
         self.velocidad = None
         self.token = gp("token_http")
 
         self.pub = {t: self.create_publisher(String, t, 10) for t in (
             "/granprix/estado", "/granprix/turno", "/granprix/bandera", "/estacion/estado",
-            "/estacion/resultado", "/granprix/orden")}
+            "/estacion/resultado", "/estacion/turno", "/granprix/orden")}
         self.pub_enlace = self.create_publisher(Bool, "/granprix/enlace", 10)
         for canal, topico in (("solicitud", "/estacion/solicitud"), ("evento", "/carrito/evento"),
                               ("vuelta", "/carrito/vuelta")):

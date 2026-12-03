@@ -21,7 +21,7 @@ from . import contrato
 ORDENES = ("iniciar", "estop", "reanudar", "reset_carrito")
 COMANDOS = ORDENES + ("declarar",)
 
-_ESTACION = re.compile(rf"^{contrato.RAIZ}/estacion/([1-4])/(estado|resultado)$")
+_ESTACION = re.compile(rf"^{contrato.RAIZ}/estacion/([1-4])/(estado|resultado|turno)$")
 
 Ros = Tuple[str, str]                 # (tópico ROS, String.data)
 Mqtt = Tuple[str, str, int, bool]     # (tópico, payload, qos, retenido)
@@ -33,8 +33,11 @@ def t_conexion(equipo: int) -> str:
 
 
 class LogicaPuente:
-    def __init__(self, equipo: int, ack_max: float = 0.6, piloto_max: float = 2.0):
+    def __init__(self, equipo: int, ack_max: float = 0.6, piloto_max: float = 2.0, leer_turno_estacion: bool = False):
         self.equipo = equipo
+        # granprix/estacion/+/turno: el ACL actual del curso NO lo deja leer al carrito. Activar
+        # solo si el profe lo habilita (resuelve la ambigüedad de ESPERANDO con 5 equipos)
+        self.leer_turno_estacion = leer_turno_estacion
         self.ack_max = ack_max
         self.piloto_max = piloto_max
         self.conectado = False
@@ -55,7 +58,10 @@ class LogicaPuente:
 
     # ------------------------------------------------------------ conexión
     def suscripciones(self) -> List[Tuple[str, int]]:
-        return contrato.suscripciones(self.equipo)
+        subs = contrato.suscripciones(self.equipo)
+        if self.leer_turno_estacion:
+            subs = subs + [(f"{contrato.RAIZ}/estacion/+/turno", 1)]
+        return subs
 
     def will(self) -> Mqtt:
         return t_conexion(self.equipo), contrato.a_json({"v": contrato.V, "ts": 0, "estado": "OFFLINE"}), 1, True
@@ -104,6 +110,10 @@ class LogicaPuente:
             n, canal = int(m.group(1)), m.group(2)
             if msg is None:
                 return self._invalido()
+            if canal == "turno":
+                if not self.leer_turno_estacion or "equipo" not in msg:
+                    return [] if not self.leer_turno_estacion else self._invalido()
+                return [("/estacion/turno", json.dumps({"n": n, "msg": msg}))]
             if canal == "estado":
                 if msg.get("estado") not in contrato.ESTADOS_ESTACION:
                     return self._invalido()
