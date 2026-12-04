@@ -1,0 +1,78 @@
+{
+    "modo": "EVALUACION_OFFLINE_INDEPENDIENTE",
+    "mensajes_enviados": 16,
+    "respuestas_recibidas": 16,
+    "aceptados": 5,
+    "rechazados": 11,
+    "respuestas": [
+        {
+            "ok": true,
+            "pieza_dejo": "A",
+            "modo": "SIMULACION_OFFLINE"
+        },
+        {
+            "ok": false,
+            "error": "LIMITE_EXCEDIDO"
+        },
+        {
+            "ok": false,
+            "error": "LIMITE_EXCEDIDO"
+        },
+        {
+            "ok": true,
+            "pieza_dejo": null,
+            "modo": "SIMULACION_OFFLINE"
+        },
+        {
+            "ok": false,
+            "error": "LIMITE_EXCEDIDO"
+        },
+        {
+            "ok": false,
+            "error": "LIMITE_EXCEDIDO"
+        },
+        {
+            "ok": false,
+            "error": "LIMITE_EXCEDIDO"
+        },
+        {
+            "ok": true,
+            "pieza_dejo": null,
+            "modo": "SIMULACION_OFFLINE"
+        },
+        {
+            "ok": false,
+            "error": "LIMITE_EXCEDIDO"
+        },
+        {
+            "ok": false,
+            "error": "LIMITE_EXCEDIDO"
+        },
+        {
+            "ok": false,
+            "error": "LIMITE_EXCEDIDO"
+        },
+        {
+            "ok": true,
+            "pieza_dejo": null,
+            "modo": "SIMULACION_OFFLINE"
+        },
+        {
+            "ok": false,
+            "error": "LIMITE_EXCEDIDO"
+        },
+        {
+            "ok": false,
+            "error": "LIMITE_EXCEDIDO"
+        },
+        {
+            "ok": false,
+            "error": "LIMITE_EXCEDIDO"
+        },
+        {
+            "ok": true,
+            "pieza_dejo": null,
+            "modo": "SIMULACION_OFFLINE"
+        }
+    ]
+}

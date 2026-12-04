@@ -1,0 +1,43 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-9.2.0, pluggy-1.7.0 -- /home/diego/jetcobot_granprix/GranPrix-Final-Robotica-main/estacion/app_equipo/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/diego/jetcobot_granprix/GranPrix-Final-Robotica-main/estacion/app_equipo
+collecting ... collected 35 items
+
+tests/test_adaptador_offline.py::test_solicitud_correcta PASSED          [  2%]
+tests/test_adaptador_offline.py::test_solicitud_invalida[modo-REAL] PASSED [  5%]
+tests/test_adaptador_offline.py::test_solicitud_invalida[estacion-E5] PASSED [  8%]
+tests/test_adaptador_offline.py::test_solicitud_invalida[id-] PASSED     [ 11%]
+tests/test_adaptador_offline.py::test_solicitud_invalida[pieza-Z] PASSED [ 14%]
+tests/test_adaptador_offline.py::test_solicitud_invalida[pose-None] PASSED [ 17%]
+tests/test_adaptador_offline.py::test_solicitud_invalida[pose-valor5] PASSED [ 20%]
+tests/test_adaptador_offline.py::test_solicitud_invalida[pose-valor6] PASSED [ 22%]
+tests/test_adaptador_offline.py::test_solicitud_invalida[pose-valor7] PASSED [ 25%]
+tests/test_adaptador_offline.py::test_duplicado PASSED                   [ 28%]
+tests/test_estrategia.py::test_cuna_nominal_a_18_cm PASSED               [ 31%]
+tests/test_estrategia.py::test_cuna_en_14_a_22_cm_con_error_maximo[0.04-0-0] PASSED [ 34%]
+tests/test_estrategia.py::test_cuna_en_14_a_22_cm_con_error_maximo[-0.04-0-0] PASSED [ 37%]
+tests/test_estrategia.py::test_cuna_en_14_a_22_cm_con_error_maximo[0-0.04-0] PASSED [ 40%]
+tests/test_estrategia.py::test_cuna_en_14_a_22_cm_con_error_maximo[0--0.04-0] PASSED [ 42%]
+tests/test_estrategia.py::test_cuna_en_14_a_22_cm_con_error_maximo[0.028-0.028-6] PASSED [ 45%]
+tests/test_estrategia.py::test_cuna_en_14_a_22_cm_con_error_maximo[-0.028--0.028--6] PASSED [ 48%]
+tests/test_estrategia.py::test_compensa_el_giro_en_grados PASSED         [ 51%]
+tests/test_estrategia.py::test_cada_rol[None-A-1] PASSED                 [ 54%]
+tests/test_estrategia.py::test_cada_rol[A-B-2] PASSED                    [ 57%]
+tests/test_estrategia.py::test_cada_rol[B-C-2] PASSED                    [ 60%]
+tests/test_estrategia.py::test_cada_rol[C-None-1] PASSED                 [ 62%]
+tests/test_estrategia.py::test_e1_y_e4_caben_en_5_s_con_brazo_a_020 PASSED [ 65%]
+tests/test_estrategia.py::test_e2_y_e3_tardan_el_doble PASSED            [ 68%]
+tests/test_estrategia.py::test_falla_controlada_si_no_alcanza PASSED     [ 71%]
+tests/test_estrategia.py::test_pieza_desconocida PASSED                  [ 74%]
+tests/test_inventario_virtual.py::test_roles[E1-None-A] PASSED           [ 77%]
+tests/test_inventario_virtual.py::test_roles[E2-A-B] PASSED              [ 80%]
+tests/test_inventario_virtual.py::test_roles[E3-B-C] PASSED              [ 82%]
+tests/test_inventario_virtual.py::test_roles[E4-C-None] PASSED           [ 85%]
+tests/test_inventario_virtual.py::test_duplicado PASSED                  [ 88%]
+tests/test_inventario_virtual.py::test_conflicto PASSED                  [ 91%]
+tests/test_inventario_virtual.py::test_agotamiento PASSED                [ 94%]
+tests/test_inventario_virtual.py::test_pieza_incorrecta PASSED           [ 97%]
+tests/test_inventario_virtual.py::test_cuatro_vueltas PASSED             [100%]
+
+============================== 35 passed in 0.07s ==============================

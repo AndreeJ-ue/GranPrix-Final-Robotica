@@ -1,0 +1,12 @@
+{
+    "Intercambio correcto": true,
+    "Duplicado sin modificar inventario": true,
+    "ID en conflicto rechazado": true,
+    "Pieza incorrecta rechazada": true,
+    "Pieza desconocida rechazada": true,
+    "Inventario intacto tras rechazos": true,
+    "Segundo intercambio correcto": true,
+    "Inventario agotado rechazado": true,
+    "Sin cambios tras agotamiento": true,
+    "Inventario no negativo": true
+}

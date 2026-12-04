@@ -1,0 +1,229 @@
+{
+  "bag": "evidencias/bag_race_medium_04_v1",
+  "nota": "Tiempos del registrador rosbag, no del callback del piloto. El desfase de odometría es una aproximación basada en el orden de recepción del bag. No certifica seguridad ni causa de pérdida.",
+  "cdr_invalidos": {
+    "/odom": 0,
+    "/sim/pose": 0,
+    "/imu/data_raw": 0,
+    "/granprix/sim/tag_pose/e1": 0,
+    "/granprix/sim/tag_pose/e2": 0,
+    "/granprix/sim/tag_pose/e3": 0,
+    "/granprix/sim/tag_pose/e4": 0,
+    "/granprix/sim/camera_tags/image_raw": 0
+  },
+  "general": {
+    "/odom": {
+      "mensajes": 24122,
+      "hz": 49.89,
+      "intervalo_recepcion_s": {
+        "min": 0.000704,
+        "mediana": 0.02007,
+        "p95": 0.025781,
+        "max": 0.058677
+      },
+      "intervalos_mayores_030": 0,
+      "antiguedad_al_grabar_s": {
+        "min": 0.000273,
+        "mediana": 0.000602,
+        "p95": 0.001118,
+        "max": 0.00249
+      },
+      "antiguos_mayores_030": 0,
+      "sellos_futuros": 0,
+      "sellos_no_crecientes": 0,
+      "desfase_odom_previa_s": null,
+      "desfase_mayor_006": 0,
+      "sin_odom_previa": 24122,
+      "primer_mensaje_epoch_s": 1796328924.8051367,
+      "ultimo_mensaje_epoch_s": 1796329408.2848487,
+      "espera_desde_inicio_ventana_s": null,
+      "silencio_hasta_fin_ventana_s": null
+    },
+    "/sim/pose": {
+      "mensajes": 24122,
+      "hz": 49.89,
+      "intervalo_recepcion_s": {
+        "min": 0.000731,
+        "mediana": 0.02008,
+        "p95": 0.025828,
+        "max": 0.058155
+      },
+      "intervalos_mayores_030": 0,
+      "antiguedad_al_grabar_s": {
+        "min": 0.00047,
+        "mediana": 0.000871,
+        "p95": 0.001533,
+        "max": 0.002931
+      },
+      "antiguos_mayores_030": 0,
+      "sellos_futuros": 0,
+      "sellos_no_crecientes": 0,
+      "desfase_odom_previa_s": null,
+      "desfase_mayor_006": 0,
+      "sin_odom_previa": 24122,
+      "primer_mensaje_epoch_s": 1796328924.8053622,
+      "ultimo_mensaje_epoch_s": 1796329408.2851152,
+      "espera_desde_inicio_ventana_s": null,
+      "silencio_hasta_fin_ventana_s": null
+    },
+    "/imu/data_raw": {
+      "mensajes": 19941,
+      "hz": 41.243,
+      "intervalo_recepcion_s": {
+        "min": 0.000794,
+        "mediana": 0.020108,
+        "p95": 0.047241,
+        "max": 0.079121
+      },
+      "intervalos_mayores_030": 0,
+      "antiguedad_al_grabar_s": {
+        "min": 9.6e-05,
+        "mediana": 0.000225,
+        "p95": 0.000424,
+        "max": 0.00124
+      },
+      "antiguos_mayores_030": 0,
+      "sellos_futuros": 0,
+      "sellos_no_crecientes": 0,
+      "desfase_odom_previa_s": null,
+      "desfase_mayor_006": 0,
+      "sin_odom_previa": 19941,
+      "primer_mensaje_epoch_s": 1796328924.8056016,
+      "ultimo_mensaje_epoch_s": 1796329408.285299,
+      "espera_desde_inicio_ventana_s": null,
+      "silencio_hasta_fin_ventana_s": null
+    },
+    "/granprix/sim/tag_pose/e1": {
+      "mensajes": 679,
+      "hz": 1.402,
+      "intervalo_recepcion_s": {
+        "min": 0.094022,
+        "mediana": 0.112657,
+        "p95": 0.12495,
+        "max": 103.444501
+      },
+      "intervalos_mayores_030": 4,
+      "antiguedad_al_grabar_s": {
+        "min": 0.019389,
+        "mediana": 0.021521,
+        "p95": 0.024722,
+        "max": 0.029821
+      },
+      "antiguos_mayores_030": 0,
+      "sellos_futuros": 0,
+      "sellos_no_crecientes": 0,
+      "desfase_odom_previa_s": {
+        "min": 0.0,
+        "mediana": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "desfase_mayor_006": 0,
+      "sin_odom_previa": 0,
+      "primer_mensaje_epoch_s": 1796328924.8276165,
+      "ultimo_mensaje_epoch_s": 1796329408.2889636,
+      "espera_desde_inicio_ventana_s": null,
+      "silencio_hasta_fin_ventana_s": null
+    },
+    "/granprix/sim/tag_pose/e2": {
+      "mensajes": 362,
+      "hz": 1.06,
+      "intervalo_recepcion_s": {
+        "min": 0.095218,
+        "mediana": 0.113723,
+        "p95": 0.125658,
+        "max": 101.153773
+      },
+      "intervalos_mayores_030": 3,
+      "antiguedad_al_grabar_s": {
+        "min": 0.019478,
+        "mediana": 0.021305,
+        "p95": 0.023777,
+        "max": 0.032048
+      },
+      "antiguos_mayores_030": 0,
+      "sellos_futuros": 0,
+      "sellos_no_crecientes": 0,
+      "desfase_odom_previa_s": {
+        "min": 0.0,
+        "mediana": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "desfase_mayor_006": 0,
+      "sin_odom_previa": 0,
+      "primer_mensaje_epoch_s": 1796328977.616217,
+      "ultimo_mensaje_epoch_s": 1796329318.1455462,
+      "espera_desde_inicio_ventana_s": null,
+      "silencio_hasta_fin_ventana_s": null
+    },
+    "/granprix/sim/tag_pose/e3": {
+      "mensajes": 367,
+      "hz": 1.075,
+      "intervalo_recepcion_s": {
+        "min": 0.092538,
+        "mediana": 0.112613,
+        "p95": 0.12291,
+        "max": 101.499667
+      },
+      "intervalos_mayores_030": 3,
+      "antiguedad_al_grabar_s": {
+        "min": 0.019446,
+        "mediana": 0.021182,
+        "p95": 0.023274,
+        "max": 0.02824
+      },
+      "antiguos_mayores_030": 0,
+      "sellos_futuros": 0,
+      "sellos_no_crecientes": 0,
+      "desfase_odom_previa_s": {
+        "min": 0.0,
+        "mediana": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "desfase_mayor_006": 0,
+      "sin_odom_previa": 0,
+      "primer_mensaje_epoch_s": 1796329005.3854985,
+      "ultimo_mensaje_epoch_s": 1796329345.889659,
+      "espera_desde_inicio_ventana_s": null,
+      "silencio_hasta_fin_ventana_s": null
+    },
+    "/granprix/sim/tag_pose/e4": {
+      "mensajes": 290,
+      "hz": 0.852,
+      "intervalo_recepcion_s": {
+        "min": 0.097884,
+        "mediana": 0.112067,
+        "p95": 0.124604,
+        "max": 102.799488
+      },
+      "intervalos_mayores_030": 3,
+      "antiguedad_al_grabar_s": {
+        "min": 0.019709,
+        "mediana": 0.021287,
+        "p95": 0.023659,
+        "max": 0.027385
+      },
+      "antiguos_mayores_030": 0,
+      "sellos_futuros": 0,
+      "sellos_no_crecientes": 0,
+      "desfase_odom_previa_s": {
+        "min": 0.0,
+        "mediana": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "desfase_mayor_006": 0,
+      "sin_odom_previa": 0,
+      "primer_mensaje_epoch_s": 1796329033.5455923,
+      "ultimo_mensaje_epoch_s": 1796329372.551647,
+      "espera_desde_inicio_ventana_s": null,
+      "silencio_hasta_fin_ventana_s": null
+    },
+    "/granprix/sim/camera_tags/image_raw": {
+      "mensajes": 0
+    }
+  },
+  "ventanas": {}
+}

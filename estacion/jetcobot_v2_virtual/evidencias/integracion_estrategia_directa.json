@@ -1,0 +1,44 @@
+{
+    "modo": "INTEGRACION_OFFLINE",
+    "validacion_fisica": false,
+    "resumen": {
+        "estado": "INTERRUMPIDA",
+        "vueltas": 0,
+        "intercambios": 1,
+        "pieza": "A",
+        "modo": "SIMULACION_OFFLINE"
+    },
+    "registros": [
+        {
+            "estacion": "E1",
+            "tiempo_modelado_s": 9.646228705126115,
+            "respuesta": {
+                "ok": true,
+                "pieza_dejo": "A",
+                "modo": "SIMULACION_OFFLINE"
+            },
+            "estado": {
+                "estado": "EN_CURSO",
+                "vueltas": 0,
+                "intercambios": 1,
+                "pieza": "A",
+                "modo": "SIMULACION_OFFLINE"
+            }
+        },
+        {
+            "estacion": "E2",
+            "tiempo_modelado_s": 20.59598188475717,
+            "respuesta": {
+                "ok": false,
+                "error": "LIMITE_EXCEDIDO"
+            },
+            "estado": {
+                "estado": "INTERRUMPIDA",
+                "vueltas": 0,
+                "intercambios": 1,
+                "pieza": "A",
+                "modo": "SIMULACION_OFFLINE"
+            }
+        }
+    ]
+}

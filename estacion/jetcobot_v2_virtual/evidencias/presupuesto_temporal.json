@@ -1,0 +1,130 @@
+[
+    {
+        "vuelta": 1,
+        "estacion": "E1",
+        "tiempo_brazo_s": 9.65,
+        "margen_restante_s": 0.35,
+        "exceso_s": 0,
+        "estado": "DENTRO_LIMITE_PARCIAL"
+    },
+    {
+        "vuelta": 1,
+        "estacion": "E2",
+        "tiempo_brazo_s": 20.165,
+        "margen_restante_s": -10.165,
+        "exceso_s": 10.165,
+        "estado": "EXCEDE_LIMITE"
+    },
+    {
+        "vuelta": 1,
+        "estacion": "E3",
+        "tiempo_brazo_s": 20.165,
+        "margen_restante_s": -10.165,
+        "exceso_s": 10.165,
+        "estado": "EXCEDE_LIMITE"
+    },
+    {
+        "vuelta": 1,
+        "estacion": "E4",
+        "tiempo_brazo_s": 9.54,
+        "margen_restante_s": 0.46,
+        "exceso_s": 0,
+        "estado": "DENTRO_LIMITE_PARCIAL"
+    },
+    {
+        "vuelta": 2,
+        "estacion": "E1",
+        "tiempo_brazo_s": 11.85,
+        "margen_restante_s": -1.85,
+        "exceso_s": 1.85,
+        "estado": "EXCEDE_LIMITE"
+    },
+    {
+        "vuelta": 2,
+        "estacion": "E2",
+        "tiempo_brazo_s": 17.814,
+        "margen_restante_s": -7.814,
+        "exceso_s": 7.814,
+        "estado": "EXCEDE_LIMITE"
+    },
+    {
+        "vuelta": 2,
+        "estacion": "E3",
+        "tiempo_brazo_s": 17.814,
+        "margen_restante_s": -7.814,
+        "exceso_s": 7.814,
+        "estado": "EXCEDE_LIMITE"
+    },
+    {
+        "vuelta": 2,
+        "estacion": "E4",
+        "tiempo_brazo_s": 8.978,
+        "margen_restante_s": 1.022,
+        "exceso_s": 0,
+        "estado": "DENTRO_LIMITE_PARCIAL"
+    },
+    {
+        "vuelta": 3,
+        "estacion": "E1",
+        "tiempo_brazo_s": 11.85,
+        "margen_restante_s": -1.85,
+        "exceso_s": 1.85,
+        "estado": "EXCEDE_LIMITE"
+    },
+    {
+        "vuelta": 3,
+        "estacion": "E2",
+        "tiempo_brazo_s": 17.814,
+        "margen_restante_s": -7.814,
+        "exceso_s": 7.814,
+        "estado": "EXCEDE_LIMITE"
+    },
+    {
+        "vuelta": 3,
+        "estacion": "E3",
+        "tiempo_brazo_s": 17.814,
+        "margen_restante_s": -7.814,
+        "exceso_s": 7.814,
+        "estado": "EXCEDE_LIMITE"
+    },
+    {
+        "vuelta": 3,
+        "estacion": "E4",
+        "tiempo_brazo_s": 8.978,
+        "margen_restante_s": 1.022,
+        "exceso_s": 0,
+        "estado": "DENTRO_LIMITE_PARCIAL"
+    },
+    {
+        "vuelta": 4,
+        "estacion": "E1",
+        "tiempo_brazo_s": 11.85,
+        "margen_restante_s": -1.85,
+        "exceso_s": 1.85,
+        "estado": "EXCEDE_LIMITE"
+    },
+    {
+        "vuelta": 4,
+        "estacion": "E2",
+        "tiempo_brazo_s": 17.814,
+        "margen_restante_s": -7.814,
+        "exceso_s": 7.814,
+        "estado": "EXCEDE_LIMITE"
+    },
+    {
+        "vuelta": 4,
+        "estacion": "E3",
+        "tiempo_brazo_s": 17.814,
+        "margen_restante_s": -7.814,
+        "exceso_s": 7.814,
+        "estado": "EXCEDE_LIMITE"
+    },
+    {
+        "vuelta": 4,
+        "estacion": "E4",
+        "tiempo_brazo_s": 8.978,
+        "margen_restante_s": 1.022,
+        "exceso_s": 0,
+        "estado": "DENTRO_LIMITE_PARCIAL"
+    }
+]

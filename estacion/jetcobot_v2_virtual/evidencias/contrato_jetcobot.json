@@ -1,0 +1,194 @@
+[
+    {
+        "vuelta": 1,
+        "estacion": "E1",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": "A",
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 1,
+        "estacion": "E2",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": "B",
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 1,
+        "estacion": "E3",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": "C",
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 1,
+        "estacion": "E4",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": null,
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 2,
+        "estacion": "E1",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": "A",
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 2,
+        "estacion": "E2",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": "B",
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 2,
+        "estacion": "E3",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": "C",
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 2,
+        "estacion": "E4",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": null,
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 3,
+        "estacion": "E1",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": "A",
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 3,
+        "estacion": "E2",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": "B",
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 3,
+        "estacion": "E3",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": "C",
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 3,
+        "estacion": "E4",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": null,
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 4,
+        "estacion": "E1",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": "A",
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 4,
+        "estacion": "E2",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": "B",
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 4,
+        "estacion": "E3",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": "C",
+            "t_cambio": 0.0,
+            "error": null
+        }
+    },
+    {
+        "vuelta": 4,
+        "estacion": "E4",
+        "modo": "SIMULACION_LOGICA",
+        "tiempo_medido": false,
+        "resultado": {
+            "ok": true,
+            "pieza_dejo": null,
+            "t_cambio": 0.0,
+            "error": null
+        }
+    }
+]

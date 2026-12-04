@@ -1,0 +1,13 @@
+{
+  "equipo": 5,
+  "conectado": true,
+  "tanda": "T1796330432",
+  "fase": "roja",
+  "autorizado": true,
+  "bandera": "roja",
+  "permiso_logico": false,
+  "armado": true,
+  "fallo": "Permiso del juez revocado o tanda distinta",
+  "edad_sonda_s": 0.15405608400033088,
+  "modo": "simulacion; intercambios MQTT externos; publica vueltas confirmadas localmente; aceptaci\u00f3n por verificar"
+}

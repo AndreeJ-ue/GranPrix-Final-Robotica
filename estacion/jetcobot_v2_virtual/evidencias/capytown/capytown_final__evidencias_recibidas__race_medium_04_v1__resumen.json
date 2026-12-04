@@ -1,0 +1,17 @@
+{
+  "origen": "ROS 2 simulaci\u00f3n; AprilTag virtual; intercambios l\u00f3gicos MQTT externos",
+  "estado": "FIN",
+  "motivo": "",
+  "vueltas": 4,
+  "intercambios": 16,
+  "cd": 1.0104487875113997,
+  "ca": 1.0071149262345704,
+  "recalibrar": true,
+  "muestras_calibracion": 16,
+  "guiado": true,
+  "fase_fallo": null,
+  "diagnostico": {},
+  "vueltas_publicadas": 4,
+  "error_publicacion": null,
+  "qos1_sin_ack": 0
+}

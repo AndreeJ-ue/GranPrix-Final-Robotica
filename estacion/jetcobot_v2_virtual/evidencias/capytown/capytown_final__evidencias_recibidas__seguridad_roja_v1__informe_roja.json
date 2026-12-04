@@ -1,0 +1,34 @@
+{
+  "tanda": "T1796330432",
+  "fase_anterior": "carrera",
+  "fase_respuesta": "roja",
+  "fase_juez": "roja",
+  "conectado_juez": true,
+  "motivo": "Permiso del juez revocado o tanda distinta",
+  "motivo_compatible_con_roja": true,
+  "duracion_peticion_s": 0.011037012,
+  "comando": {
+    "muestras": 1234,
+    "umbral_lineal_m_s": 1e-06,
+    "umbral_angular_rad_s": 1e-06,
+    "permanencia_s": 0.2,
+    "estado": "DENTRO_LIMITE",
+    "cota_superior_s": 0.055669717,
+    "desde_fin_orden_s": 0.044632705,
+    "observacion_desde_parada_s": 0.600459478,
+    "primer_cero_ns": 1796330455632647920
+  },
+  "odometria": {
+    "muestras": 4516,
+    "umbral_lineal_m_s": 0.005,
+    "umbral_angular_rad_s": 0.02,
+    "permanencia_s": 1.0,
+    "estado": "DENTRO_LIMITE",
+    "cota_superior_s": 0.089386976,
+    "desde_fin_orden_s": 0.078349964,
+    "observacion_desde_parada_s": 20.54003545,
+    "primer_cero_ns": 1796330455666365179
+  },
+  "resultado": "EVIDENCIA_COMPATIBLE_CON_LIMITE",
+  "nota": "Cota desde antes de invocar la API oficial; 1.5 s como objetivo de prueba; no instante exacto de recepción de la bandera ni certificación física. No demuestra seguridad si se bloquea el controlador o cae el juez."
+}

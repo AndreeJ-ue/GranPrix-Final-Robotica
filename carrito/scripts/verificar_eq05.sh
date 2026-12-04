@@ -31,4 +31,11 @@ echo "== calibración de visión"
 [ -f "$EQ05/config/vision.yaml" ] && ok "$EQ05/config/vision.yaml" || mal "falta $EQ05/config/vision.yaml (fase 1)"
 
 echo "== otros publicando /cmd_vel (deberían ser 0 antes de lanzar lo nuestro)"
-ros2 topic info /cmd_vel 2>/dev/null | grep -i 'publisher count' | sed 's/^/  /'
+ros2 topic info /cmd_vel -v 2>/dev/null | grep -E 'Publisher count|Node name' | sed 's/^/  /'
+echo "  si aparecen tablero/pit_real: en el host, bash /home/pi/yahboomcar_ws/eq05/liberar_eq05.sh"
+
+echo "== publicadores de /odom (más de 1 = dos bringups a la vez)"
+ros2 topic info /odom 2>/dev/null | grep -i 'publisher count' | sed 's/^/  /'
+
+echo "== hora (UTC): debe coincidir con la laptop; Race Control compara los ts del carrito y de las estaciones"
+date -u '+  %Y-%m-%d %H:%M:%S UTC'

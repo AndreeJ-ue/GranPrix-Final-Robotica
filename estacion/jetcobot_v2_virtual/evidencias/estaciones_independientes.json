@@ -1,0 +1,113 @@
+{
+    "modo": "LABORATORIO_OFFLINE",
+    "procesos_independientes": 4,
+    "ejecucion_simultanea": false,
+    "validacion_fisica": false,
+    "estaciones": [
+        {
+            "estacion": "E1",
+            "solicitudes": 4,
+            "respuestas": 4,
+            "aceptadas": 1,
+            "rechazadas": 3,
+            "detalle": [
+                {
+                    "ok": true,
+                    "pieza_dejo": "A",
+                    "modo": "SIMULACION_OFFLINE"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                }
+            ]
+        },
+        {
+            "estacion": "E2",
+            "solicitudes": 4,
+            "respuestas": 4,
+            "aceptadas": 0,
+            "rechazadas": 4,
+            "detalle": [
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                }
+            ]
+        },
+        {
+            "estacion": "E3",
+            "solicitudes": 4,
+            "respuestas": 4,
+            "aceptadas": 0,
+            "rechazadas": 4,
+            "detalle": [
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                }
+            ]
+        },
+        {
+            "estacion": "E4",
+            "solicitudes": 4,
+            "respuestas": 4,
+            "aceptadas": 4,
+            "rechazadas": 0,
+            "detalle": [
+                {
+                    "ok": true,
+                    "pieza_dejo": null,
+                    "modo": "SIMULACION_OFFLINE"
+                },
+                {
+                    "ok": true,
+                    "pieza_dejo": null,
+                    "modo": "SIMULACION_OFFLINE"
+                },
+                {
+                    "ok": true,
+                    "pieza_dejo": null,
+                    "modo": "SIMULACION_OFFLINE"
+                },
+                {
+                    "ok": true,
+                    "pieza_dejo": null,
+                    "modo": "SIMULACION_OFFLINE"
+                }
+            ]
+        }
+    ]
+}

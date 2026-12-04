@@ -1,0 +1,61 @@
+{
+    "resumen": {
+        "estado": "INTERRUMPIDA",
+        "vueltas": 0,
+        "intercambios": 1,
+        "pieza": "A",
+        "modo": "SIMULACION_OFFLINE"
+    },
+    "registros": [
+        {
+            "solicitud": {
+                "modo": "SIMULACION_OFFLINE",
+                "id": "HIST-1-1796328956.745761",
+                "estacion": "E1",
+                "pieza": null,
+                "pose": {
+                    "dx": 0.0006802234798783946,
+                    "dy": -3.5587766067796308e-09,
+                    "dth": 0.0
+                }
+            },
+            "respuesta": {
+                "ok": true,
+                "pieza_dejo": "A",
+                "modo": "SIMULACION_OFFLINE"
+            },
+            "estado": {
+                "estado": "EN_CURSO",
+                "vueltas": 0,
+                "intercambios": 1,
+                "pieza": "A",
+                "modo": "SIMULACION_OFFLINE"
+            }
+        },
+        {
+            "solicitud": {
+                "modo": "SIMULACION_OFFLINE",
+                "id": "HIST-2-1796328982.5458288",
+                "estacion": "E2",
+                "pieza": "A",
+                "pose": {
+                    "dx": -0.01786014550653192,
+                    "dy": 0.0029735367649363353,
+                    "dth": 0.000723813953161496
+                }
+            },
+            "respuesta": {
+                "ok": false,
+                "error": "LIMITE_EXCEDIDO"
+            },
+            "estado": {
+                "estado": "INTERRUMPIDA",
+                "vueltas": 0,
+                "intercambios": 1,
+                "pieza": "A",
+                "modo": "SIMULACION_OFFLINE"
+            }
+        }
+    ],
+    "validacion_fisica": false
+}

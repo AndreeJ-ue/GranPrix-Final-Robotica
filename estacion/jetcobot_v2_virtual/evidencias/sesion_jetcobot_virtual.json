@@ -1,0 +1,146 @@
+[
+    {
+        "vuelta": 1,
+        "estacion": "E1",
+        "entrada": null,
+        "salida": "A",
+        "tiempo_modelado_s": 9.64959817591538,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 1,
+        "estacion": "E2",
+        "entrada": "A",
+        "salida": "B",
+        "tiempo_modelado_s": 20.165352684580224,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 1,
+        "estacion": "E3",
+        "entrada": "B",
+        "salida": "C",
+        "tiempo_modelado_s": 20.165352684580224,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 1,
+        "estacion": "E4",
+        "entrada": "C",
+        "salida": null,
+        "tiempo_modelado_s": 9.540449585260802,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 2,
+        "estacion": "E1",
+        "entrada": null,
+        "salida": "A",
+        "tiempo_modelado_s": 11.849806198638841,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 2,
+        "estacion": "E2",
+        "entrada": "A",
+        "salida": "B",
+        "tiempo_modelado_s": 17.81375748131924,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 2,
+        "estacion": "E3",
+        "entrada": "B",
+        "salida": "C",
+        "tiempo_modelado_s": 17.81375748131924,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 2,
+        "estacion": "E4",
+        "entrada": "C",
+        "salida": null,
+        "tiempo_modelado_s": 8.977708763999665,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 3,
+        "estacion": "E1",
+        "entrada": null,
+        "salida": "A",
+        "tiempo_modelado_s": 11.849806198638834,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 3,
+        "estacion": "E2",
+        "entrada": "A",
+        "salida": "B",
+        "tiempo_modelado_s": 17.81375748131922,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 3,
+        "estacion": "E3",
+        "entrada": "B",
+        "salida": "C",
+        "tiempo_modelado_s": 17.81375748131922,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 3,
+        "estacion": "E4",
+        "entrada": "C",
+        "salida": null,
+        "tiempo_modelado_s": 8.977708763999665,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 4,
+        "estacion": "E1",
+        "entrada": null,
+        "salida": "A",
+        "tiempo_modelado_s": 11.849806198638824,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 4,
+        "estacion": "E2",
+        "entrada": "A",
+        "salida": "B",
+        "tiempo_modelado_s": 17.813757481319243,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 4,
+        "estacion": "E3",
+        "entrada": "B",
+        "salida": "C",
+        "tiempo_modelado_s": 17.813757481319243,
+        "ok": true,
+        "modo": "SIMULACION"
+    },
+    {
+        "vuelta": 4,
+        "estacion": "E4",
+        "entrada": "C",
+        "salida": null,
+        "tiempo_modelado_s": 8.977708763999658,
+        "ok": true,
+        "modo": "SIMULACION"
+    }
+]

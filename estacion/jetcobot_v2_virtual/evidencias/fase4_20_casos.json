@@ -1,0 +1,211 @@
+{
+    "fase": 4,
+    "modo": "BANCO_OFFLINE",
+    "casos": 20,
+    "exitos_logicos": 20,
+    "porcentaje_logico": 100.0,
+    "validacion_temporal": false,
+    "validacion_fisica": false,
+    "resultados": [
+        {
+            "estacion": "E1",
+            "caso": 1,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": null,
+            "pieza_salida": "A",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E1",
+            "caso": 2,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": null,
+            "pieza_salida": "A",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E1",
+            "caso": 3,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": null,
+            "pieza_salida": "A",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E1",
+            "caso": 4,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": null,
+            "pieza_salida": "A",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E1",
+            "caso": 5,
+            "origen": "SINTETICO",
+            "ok_logico": true,
+            "pieza_entrada": null,
+            "pieza_salida": "A",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E2",
+            "caso": 1,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": "A",
+            "pieza_salida": "B",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E2",
+            "caso": 2,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": "A",
+            "pieza_salida": "B",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E2",
+            "caso": 3,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": "A",
+            "pieza_salida": "B",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E2",
+            "caso": 4,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": "A",
+            "pieza_salida": "B",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E2",
+            "caso": 5,
+            "origen": "SINTETICO",
+            "ok_logico": true,
+            "pieza_entrada": "A",
+            "pieza_salida": "B",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E3",
+            "caso": 1,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": "B",
+            "pieza_salida": "C",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E3",
+            "caso": 2,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": "B",
+            "pieza_salida": "C",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E3",
+            "caso": 3,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": "B",
+            "pieza_salida": "C",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E3",
+            "caso": 4,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": "B",
+            "pieza_salida": "C",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E3",
+            "caso": 5,
+            "origen": "SINTETICO",
+            "ok_logico": true,
+            "pieza_entrada": "B",
+            "pieza_salida": "C",
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E4",
+            "caso": 1,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": "C",
+            "pieza_salida": null,
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E4",
+            "caso": 2,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": "C",
+            "pieza_salida": null,
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E4",
+            "caso": 3,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": "C",
+            "pieza_salida": null,
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E4",
+            "caso": 4,
+            "origen": "HISTORICO",
+            "ok_logico": true,
+            "pieza_entrada": "C",
+            "pieza_salida": null,
+            "error": null,
+            "tiempo_validado": false
+        },
+        {
+            "estacion": "E4",
+            "caso": 5,
+            "origen": "SINTETICO",
+            "ok_logico": true,
+            "pieza_entrada": "C",
+            "pieza_salida": null,
+            "error": null,
+            "tiempo_validado": false
+        }
+    ]
+}

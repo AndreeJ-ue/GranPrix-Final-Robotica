@@ -1,0 +1,17 @@
+{
+  "origen": "ROS 2 simulaci\u00f3n; AprilTag virtual; intercambios l\u00f3gicos MQTT externos",
+  "estado": "FALLA",
+  "motivo": "Permiso del juez revocado o tanda distinta",
+  "vueltas": 0,
+  "intercambios": 1,
+  "cd": 1.0,
+  "ca": 1.0,
+  "recalibrar": true,
+  "muestras_calibracion": 0,
+  "guiado": true,
+  "fase_fallo": "APROXIMANDO",
+  "diagnostico": {},
+  "vueltas_publicadas": 0,
+  "error_publicacion": null,
+  "qos1_sin_ack": 0
+}

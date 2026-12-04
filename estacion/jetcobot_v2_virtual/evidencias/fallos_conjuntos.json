@@ -1,0 +1,9 @@
+{
+    "Correcto": true,
+    "Fallo simulado": true,
+    "Tiempo excedido": true,
+    "Tiempo negativo": true,
+    "Tiempo infinito": true,
+    "Tiempo no numerico": true,
+    "Duplicado rechazado": true
+}

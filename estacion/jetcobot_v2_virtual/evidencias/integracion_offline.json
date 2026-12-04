@@ -1,0 +1,306 @@
+[
+    {
+        "vuelta": 1,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-1-E1",
+            "estacion": "E1",
+            "pieza": null,
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "A",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 1,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-1-E2",
+            "estacion": "E2",
+            "pieza": "A",
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "B",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 1,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-1-E3",
+            "estacion": "E3",
+            "pieza": "B",
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "C",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 1,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-1-E4",
+            "estacion": "E4",
+            "pieza": "C",
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": null,
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 2,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-2-E1",
+            "estacion": "E1",
+            "pieza": null,
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "A",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 2,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-2-E2",
+            "estacion": "E2",
+            "pieza": "A",
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "B",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 2,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-2-E3",
+            "estacion": "E3",
+            "pieza": "B",
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "C",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 2,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-2-E4",
+            "estacion": "E4",
+            "pieza": "C",
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": null,
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 3,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-3-E1",
+            "estacion": "E1",
+            "pieza": null,
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "A",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 3,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-3-E2",
+            "estacion": "E2",
+            "pieza": "A",
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "B",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 3,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-3-E3",
+            "estacion": "E3",
+            "pieza": "B",
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "C",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 3,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-3-E4",
+            "estacion": "E4",
+            "pieza": "C",
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": null,
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 4,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-4-E1",
+            "estacion": "E1",
+            "pieza": null,
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "A",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 4,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-4-E2",
+            "estacion": "E2",
+            "pieza": "A",
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "B",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 4,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-4-E3",
+            "estacion": "E3",
+            "pieza": "B",
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "C",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "vuelta": 4,
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "LAB-4-E4",
+            "estacion": "E4",
+            "pieza": "C",
+            "pose": {
+                "dx": 0.015,
+                "dy": 0.01,
+                "dth": 2.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": null,
+            "modo": "SIMULACION_OFFLINE"
+        }
+    }
+]

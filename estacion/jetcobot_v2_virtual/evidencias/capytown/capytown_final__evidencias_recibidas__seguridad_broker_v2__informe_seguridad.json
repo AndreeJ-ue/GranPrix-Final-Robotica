@@ -1,0 +1,32 @@
+{
+  "origen": "Simulación; timestamps de recepción rosbag y reloj de sistema del corte",
+  "duracion_orden_corte_s": 0.069247977,
+  "estado_controlador": "FALLA",
+  "motivo_controlador": "Desconexión MQTT",
+  "motivo_juez": "Desconexión MQTT",
+  "motivo_compatible_con_corte": true,
+  "comando": {
+    "muestras": 858,
+    "umbral_lineal_m_s": 1e-06,
+    "umbral_angular_rad_s": 1e-06,
+    "permanencia_s": 0.2,
+    "estado": "DENTRO_LIMITE",
+    "cota_superior_s": 0.100423339,
+    "desde_fin_orden_s": 0.031175362,
+    "observacion_desde_parada_s": 0.600701184,
+    "primer_cero_ns": 1796329875904680160
+  },
+  "odometria": {
+    "muestras": 8382,
+    "umbral_lineal_m_s": 0.005,
+    "umbral_angular_rad_s": 0.02,
+    "permanencia_s": 1.0,
+    "estado": "DENTRO_LIMITE",
+    "cota_superior_s": 0.122875123,
+    "desde_fin_orden_s": 0.053627146,
+    "observacion_desde_parada_s": 90.278856945,
+    "primer_cero_ns": 1796329875927131944
+  },
+  "resultado": "EVIDENCIA_COMPATIBLE_CON_LIMITE",
+  "nota": "Cota conservadora desde antes de invocar stop; no mide instante exacto de pérdida. Odometría simulada, no certificación física. No demuestra seguridad ante bloqueo del proceso ni caída del juez con broker vivo."
+}

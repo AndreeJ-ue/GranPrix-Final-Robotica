@@ -5,7 +5,7 @@ PROVISIONAL: la plantilla del curso trae `vigilante_red` con `twist_mux`. Cuando
 se reemplaza y el piloto publica en la entrada de twist_mux que corresponda.
 
 Suscribe  /cmd_vel_auto (piloto), /granprix/enlace (puente, 10 Hz), /granprix/bandera,
-          /granprix/orden ("estop" enclava, "reanudar" libera)
+          /granprix/orden ("estop" enclava, "reanudar" libera el E-STOP y el "enlace_perdido")
 Publica   /cmd_vel (30 Hz, cero salvo que todo esté bien),
           /vigilante/estado ("ok" o el motivo; 2 Hz y en cada cambio: el piloto pausa sus relojes)
 """

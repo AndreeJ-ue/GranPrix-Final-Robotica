@@ -25,7 +25,7 @@ El script hace todo esto:
 - compila;
 - corre las pruebas.
 
-**Debe terminar con `87 passed`.** Si pytest no existe en el contenedor, lo dice y sigue.
+**Debe terminar con `108 passed`** (desde el 4 dic; antes eran 87). Si pytest no existe en el contenedor, lo dice y sigue.
 
 ## 2. Bringup y revisión (5 min)
 

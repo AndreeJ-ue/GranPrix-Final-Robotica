@@ -120,6 +120,7 @@ Simulación: 20 tandas por caso. "Deriva" es el giro espurio de un carrito que t
 `core/vigilancia.py` (pruebas en `test_vigilancia.py`) decide si la orden del piloto llega a `/cmd_vel`. Para en estos casos:
 
 - **E-STOP:** queda enclavado; solo lo libera `reanudar`, no la reconexión.
+- **Enlace perdido:** si el broker se cae (o el puente calla 1,5 s) después de haber estado bien, queda enclavado como `enlace_perdido` aunque vuelva; hace falta `reanudar` (4 dic). La bandera roja, en cambio, sigue sola al volver la verde.
 - **Bandera roja.**
 - **Sin broker:** el enlace en False frena al instante. Si el puente se calla, frena a los 1,5 s.
 - **Piloto colgado:** sin orden durante 0,3 s.

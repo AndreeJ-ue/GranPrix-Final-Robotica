@@ -32,7 +32,7 @@ def main():
         raise SystemExit("falta la rueda de paho-mqtt en carrito/scripts/ruedas/")
     with tarfile.open(SALIDA, "w:gz") as tar:
         tar.add(PAQUETE, "eq05_carrito/capytown_carrito", filter=filtro)
-        for s in ("instalar_eq05.sh", "ordenar_eq05.sh", "verificar_eq05.sh"):
+        for s in ("instalar_eq05.sh", "ordenar_eq05.sh", "verificar_eq05.sh", "liberar_eq05.sh"):
             tar.add(AQUI / s, f"eq05_carrito/{s}", filter=filtro)
         for r in ruedas:
             tar.add(r, f"eq05_carrito/ruedas/{r.name}", filter=filtro)

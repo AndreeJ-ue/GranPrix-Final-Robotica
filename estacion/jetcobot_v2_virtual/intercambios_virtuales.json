@@ -1,0 +1,146 @@
+[
+    {
+        "vuelta": 1,
+        "ok": true,
+        "estacion": "E1",
+        "pieza_recibida": null,
+        "pieza_dejo": "A",
+        "solicitud_id": "V1-E1",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 1,
+        "ok": true,
+        "estacion": "E2",
+        "pieza_recibida": "A",
+        "pieza_dejo": "B",
+        "solicitud_id": "V1-E2",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 1,
+        "ok": true,
+        "estacion": "E3",
+        "pieza_recibida": "B",
+        "pieza_dejo": "C",
+        "solicitud_id": "V1-E3",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 1,
+        "ok": true,
+        "estacion": "E4",
+        "pieza_recibida": "C",
+        "pieza_dejo": null,
+        "solicitud_id": "V1-E4",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 2,
+        "ok": true,
+        "estacion": "E1",
+        "pieza_recibida": null,
+        "pieza_dejo": "A",
+        "solicitud_id": "V2-E1",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 2,
+        "ok": true,
+        "estacion": "E2",
+        "pieza_recibida": "A",
+        "pieza_dejo": "B",
+        "solicitud_id": "V2-E2",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 2,
+        "ok": true,
+        "estacion": "E3",
+        "pieza_recibida": "B",
+        "pieza_dejo": "C",
+        "solicitud_id": "V2-E3",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 2,
+        "ok": true,
+        "estacion": "E4",
+        "pieza_recibida": "C",
+        "pieza_dejo": null,
+        "solicitud_id": "V2-E4",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 3,
+        "ok": true,
+        "estacion": "E1",
+        "pieza_recibida": null,
+        "pieza_dejo": "A",
+        "solicitud_id": "V3-E1",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 3,
+        "ok": true,
+        "estacion": "E2",
+        "pieza_recibida": "A",
+        "pieza_dejo": "B",
+        "solicitud_id": "V3-E2",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 3,
+        "ok": true,
+        "estacion": "E3",
+        "pieza_recibida": "B",
+        "pieza_dejo": "C",
+        "solicitud_id": "V3-E3",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 3,
+        "ok": true,
+        "estacion": "E4",
+        "pieza_recibida": "C",
+        "pieza_dejo": null,
+        "solicitud_id": "V3-E4",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 4,
+        "ok": true,
+        "estacion": "E1",
+        "pieza_recibida": null,
+        "pieza_dejo": "A",
+        "solicitud_id": "V4-E1",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 4,
+        "ok": true,
+        "estacion": "E2",
+        "pieza_recibida": "A",
+        "pieza_dejo": "B",
+        "solicitud_id": "V4-E2",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 4,
+        "ok": true,
+        "estacion": "E3",
+        "pieza_recibida": "B",
+        "pieza_dejo": "C",
+        "solicitud_id": "V4-E3",
+        "modo": "SIMULACION_LOGICA"
+    },
+    {
+        "vuelta": 4,
+        "ok": true,
+        "estacion": "E4",
+        "pieza_recibida": "C",
+        "pieza_dejo": null,
+        "solicitud_id": "V4-E4",
+        "modo": "SIMULACION_LOGICA"
+    }
+]

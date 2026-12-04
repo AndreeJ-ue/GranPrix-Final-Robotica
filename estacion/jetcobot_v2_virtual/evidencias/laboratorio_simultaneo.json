@@ -1,0 +1,123 @@
+{
+    "modo": "LABORATORIO_OFFLINE_CONCURRENTE",
+    "procesos": 4,
+    "solapamiento_observado": true,
+    "duracion_software_s": 0.1007,
+    "validacion_fisica": false,
+    "carrera_integrada": false,
+    "resultados": [
+        {
+            "estacion": "E1",
+            "respuestas": 4,
+            "aceptadas": 1,
+            "rechazadas": 3,
+            "inicio_proceso": 2574.819169635,
+            "fin_proceso": 2574.918557543,
+            "duracion_software_s": 0.0994,
+            "detalle": [
+                {
+                    "ok": true,
+                    "pieza_dejo": "A",
+                    "modo": "SIMULACION_OFFLINE"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                }
+            ]
+        },
+        {
+            "estacion": "E2",
+            "respuestas": 4,
+            "aceptadas": 0,
+            "rechazadas": 4,
+            "inicio_proceso": 2574.819911935,
+            "fin_proceso": 2574.896403341,
+            "duracion_software_s": 0.0765,
+            "detalle": [
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                }
+            ]
+        },
+        {
+            "estacion": "E3",
+            "respuestas": 4,
+            "aceptadas": 0,
+            "rechazadas": 4,
+            "inicio_proceso": 2574.820736735,
+            "fin_proceso": 2574.888378541,
+            "duracion_software_s": 0.0676,
+            "detalle": [
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                },
+                {
+                    "ok": false,
+                    "error": "LIMITE_EXCEDIDO"
+                }
+            ]
+        },
+        {
+            "estacion": "E4",
+            "respuestas": 4,
+            "aceptadas": 4,
+            "rechazadas": 0,
+            "inicio_proceso": 2574.823263535,
+            "fin_proceso": 2574.908063742,
+            "duracion_software_s": 0.0848,
+            "detalle": [
+                {
+                    "ok": true,
+                    "pieza_dejo": null,
+                    "modo": "SIMULACION_OFFLINE"
+                },
+                {
+                    "ok": true,
+                    "pieza_dejo": null,
+                    "modo": "SIMULACION_OFFLINE"
+                },
+                {
+                    "ok": true,
+                    "pieza_dejo": null,
+                    "modo": "SIMULACION_OFFLINE"
+                },
+                {
+                    "ok": true,
+                    "pieza_dejo": null,
+                    "modo": "SIMULACION_OFFLINE"
+                }
+            ]
+        }
+    ]
+}

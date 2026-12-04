@@ -26,6 +26,9 @@ cp -r "$D/capytown_carrito" /home/pi/eq05_paquete
 bash "$D/ordenar_eq05.sh"
 
 docker cp "$D/verificar_eq05.sh" "$C":/root/yahboomcar_ws/eq05/verificar_eq05.sh
+# liberar_eq05.sh corre en el host (usa docker exec): va a la carpeta montada eq05/
+cp "$D/liberar_eq05.sh" /home/pi/yahboomcar_ws/eq05/liberar_eq05.sh 2>/dev/null   || docker cp "$D/liberar_eq05.sh" "$C":/root/yahboomcar_ws/eq05/liberar_eq05.sh
 rm -rf "$D" /home/pi/eq05_carrito.tar.gz
-echo "== instalado. Siguiente: bringup y luego, en el contenedor:"
-echo "   bash /root/yahboomcar_ws/eq05/verificar_eq05.sh"
+echo "== instalado. Siguiente, en el host (libera cámara y /cmd_vel del stack viejo):"
+echo "   bash /home/pi/yahboomcar_ws/eq05/liberar_eq05.sh"
+echo "   y luego, en el contenedor: bash /root/yahboomcar_ws/eq05/verificar_eq05.sh"

@@ -1,0 +1,306 @@
+[
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-1-1796328956.745761",
+            "estacion": "E1",
+            "pieza": null,
+            "pose": {
+                "dx": 0.0006802234798783946,
+                "dy": -3.5587766067796308e-09,
+                "dth": 0.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "A",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-2-1796328982.5458288",
+            "estacion": "E2",
+            "pieza": "A",
+            "pose": {
+                "dx": -0.01786014550653192,
+                "dy": 0.0029735367649363353,
+                "dth": 0.000723813953161496
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "B",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-3-1796329011.296014",
+            "estacion": "E3",
+            "pieza": "B",
+            "pose": {
+                "dx": 0.004948441855102459,
+                "dy": 0.004128713477502544,
+                "dth": -0.0004451953648881744
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "C",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-4-1796329038.7457628",
+            "estacion": "E4",
+            "pieza": "C",
+            "pose": {
+                "dx": -0.017860145502782587,
+                "dy": 0.0024760886973198538,
+                "dth": 0.0008688185833502208
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": null,
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-1-1796329064.34599",
+            "estacion": "E1",
+            "pieza": null,
+            "pose": {
+                "dx": -0.017860145502782587,
+                "dy": 0.002476088697319746,
+                "dth": 0.0008688185833502208
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "A",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-2-1796329091.795635",
+            "estacion": "E2",
+            "pieza": "A",
+            "pose": {
+                "dx": -0.012957933960740409,
+                "dy": -0.011230057860314502,
+                "dth": 0.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "B",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-3-1796329119.845369",
+            "estacion": "E3",
+            "pieza": "B",
+            "pose": {
+                "dx": -0.022871967472114285,
+                "dy": -0.01211487484766849,
+                "dth": 0.0
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "C",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-4-1796329148.645445",
+            "estacion": "E4",
+            "pieza": "C",
+            "pose": {
+                "dx": -0.015352414466263231,
+                "dy": 0.0022611094415756466,
+                "dth": -0.572954477626941
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": null,
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-1-1796329175.895817",
+            "estacion": "E1",
+            "pieza": null,
+            "pose": {
+                "dx": -0.01786014551629428,
+                "dy": 0.015388459308346649,
+                "dth": 0.00014000784474284915
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "A",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-2-1796329202.1457276",
+            "estacion": "E2",
+            "pieza": "A",
+            "pose": {
+                "dx": -0.017860145512062164,
+                "dy": 0.004961297770859574,
+                "dth": 0.0004341127292759461
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "B",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-3-1796329231.1454651",
+            "estacion": "E3",
+            "pieza": "B",
+            "pose": {
+                "dx": -0.022872006613962714,
+                "dy": 0.0070647794695086735,
+                "dth": 0.00031526350857242634
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "C",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-4-1796329259.6956496",
+            "estacion": "E4",
+            "pieza": "C",
+            "pose": {
+                "dx": -0.019045146473548047,
+                "dy": -0.006275635730515375,
+                "dth": 0.4325607142426301
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": null,
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-1-1796329286.895613",
+            "estacion": "E1",
+            "pieza": null,
+            "pose": {
+                "dx": -0.008266239588739399,
+                "dy": 0.001928938488485688,
+                "dth": -0.0010486475733209393
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "A",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-2-1796329313.345603",
+            "estacion": "E2",
+            "pieza": "A",
+            "pose": {
+                "dx": -0.022872006615555218,
+                "dy": 0.011608732909300257,
+                "dth": 0.00019188528257914038
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "B",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-3-1796329341.245469",
+            "estacion": "E3",
+            "pieza": "B",
+            "pose": {
+                "dx": -0.010534476143391203,
+                "dy": -0.008867135756676081,
+                "dth": 2.1009947971768037
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": "C",
+            "modo": "SIMULACION_OFFLINE"
+        }
+    },
+    {
+        "origen": "capytown_final__evidencias_recibidas__race_medium_04_v1__mensajes_mqtt.csv",
+        "solicitud": {
+            "modo": "SIMULACION_OFFLINE",
+            "id": "HIST-4-1796329369.9955223",
+            "estacion": "E4",
+            "pieza": "C",
+            "pose": {
+                "dx": 0.005755233492752977,
+                "dy": -0.006701599438042826,
+                "dth": 3.883487643361924
+            }
+        },
+        "respuesta": {
+            "ok": true,
+            "pieza_dejo": null,
+            "modo": "SIMULACION_OFFLINE"
+        }
+    }
+]

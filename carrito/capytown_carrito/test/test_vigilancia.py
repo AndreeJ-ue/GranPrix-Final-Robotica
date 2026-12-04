@@ -79,3 +79,53 @@ def test_piloto_congela_el_tramo_mientras_el_vigilante_frena():
     simular(base, Mundo(semilla=3))
     peor = lambda L: max(p.e_pos_antes for p in L.pits if p.e_pos_antes is not None)
     assert peor(L) < peor(base) + 0.02           # la pausa no le "comió" distancia al tramo
+
+
+# ------------------------------------------------------------ modo mixto (decisión del 4 dic)
+
+def test_tras_la_roja_sigue_solo_al_volver_la_verde():
+    V = listo()
+    V.bandera("roja")
+    assert V.salida(0.1)[2] == "bandera_roja"
+    V.bandera("verde")
+    V.latido(0.2, True)
+    V.orden_piloto(0.2, 0.1, 0.0)
+    assert V.salida(0.25)[2] is None              # sin orden humana: no es intervención
+
+
+def test_enlace_perdido_queda_enclavado_hasta_reanudar():
+    V = listo()
+    V.latido(0.5, False)                          # se cae el broker
+    assert V.salida(0.6)[2] == "sin_broker"
+    V.latido(1.0, True)                           # vuelve
+    V.orden_piloto(1.0, 0.1, 0.0)
+    assert V.salida(1.05) == (0.0, 0.0, "enlace_perdido")
+    V.comando("reanudar")
+    assert V.salida(1.1)[2] is None
+
+
+def test_enlace_que_vence_por_silencio_tambien_se_enclava():
+    V = listo()
+    V.orden_piloto(2.0, 0.1, 0.0)
+    assert V.salida(2.0)[2] == "sin_broker"      # el puente calló 2 s
+    V.latido(2.1, True)
+    assert V.salida(2.15)[2] == "enlace_perdido"
+
+
+def test_reanudar_sin_broker_no_libera():
+    V = listo()
+    V.latido(0.5, False)
+    V.comando("reanudar")
+    V.orden_piloto(0.6, 0.1, 0.0)
+    assert V.salida(0.6)[2] == "sin_broker"
+    V.latido(0.7, True)
+    assert V.salida(0.75)[2] == "enlace_perdido"  # se volvió a enclavar: hay que reanudar con el broker
+
+
+def test_al_arrancar_no_hay_nada_que_enclavar():
+    V = Vigilancia()
+    V.orden_piloto(0.0, 0.1, 0.0)
+    assert V.salida(0.0)[2] == "sin_broker"
+    V.latido(0.1, True)
+    V.orden_piloto(0.1, 0.1, 0.0)
+    assert V.salida(0.15)[2] is None

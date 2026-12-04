@@ -1,0 +1,28 @@
+{
+    "modo": "SIMULACION_OFFLINE",
+    "evaluados": 2,
+    "aceptados": 1,
+    "sesion_completa": false,
+    "validacion_fisica": false,
+    "resultados": [
+        {
+            "vuelta": 1,
+            "estacion": "E1",
+            "tiempo_modelado_s": 9.64959817591538,
+            "respuesta": {
+                "ok": true,
+                "pieza_dejo": "A",
+                "modo": "SIMULACION_OFFLINE"
+            }
+        },
+        {
+            "vuelta": 1,
+            "estacion": "E2",
+            "tiempo_modelado_s": 20.165352684580224,
+            "respuesta": {
+                "ok": false,
+                "error": "LIMITE_EXCEDIDO"
+            }
+        }
+    ]
+}

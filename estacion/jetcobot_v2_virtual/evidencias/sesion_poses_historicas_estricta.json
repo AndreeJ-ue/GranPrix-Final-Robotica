@@ -1,0 +1,36 @@
+{
+    "modo": "SIMULACION_OFFLINE",
+    "origen": "POSES_HISTORICAS_CAPYTOWN",
+    "aceptados": 1,
+    "sesion_completa": false,
+    "validacion_fisica": false,
+    "registros": [
+        {
+            "estacion": "E1",
+            "pose": {
+                "dx": 0.0006802234798783946,
+                "dy": -3.5587766067796308e-09,
+                "dth": 0.0
+            },
+            "tiempo_modelado_s": 9.646228705126115,
+            "respuesta": {
+                "ok": true,
+                "pieza_dejo": "A",
+                "modo": "SIMULACION_OFFLINE"
+            }
+        },
+        {
+            "estacion": "E2",
+            "pose": {
+                "dx": -0.01786014550653192,
+                "dy": 0.0029735367649363353,
+                "dth": 0.000723813953161496
+            },
+            "tiempo_modelado_s": 20.59598188475717,
+            "respuesta": {
+                "ok": false,
+                "error": "LIMITE_EXCEDIDO"
+            }
+        }
+    ]
+}

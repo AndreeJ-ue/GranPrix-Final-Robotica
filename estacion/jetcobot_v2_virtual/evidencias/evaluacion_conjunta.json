@@ -1,0 +1,137 @@
+{
+    "modo": "ANALISIS_OFFLINE",
+    "compatibles": 16,
+    "total": 16,
+    "cumplen_limite_parcial": 5,
+    "validacion_integral": false,
+    "resultados": [
+        {
+            "vuelta": 1,
+            "estacion": "E1",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 9.65,
+            "margen_maximo_s": 0.35,
+            "cumple_limite_parcial": true
+        },
+        {
+            "vuelta": 1,
+            "estacion": "E2",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 20.165,
+            "margen_maximo_s": -10.165,
+            "cumple_limite_parcial": false
+        },
+        {
+            "vuelta": 1,
+            "estacion": "E3",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 20.165,
+            "margen_maximo_s": -10.165,
+            "cumple_limite_parcial": false
+        },
+        {
+            "vuelta": 1,
+            "estacion": "E4",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 9.54,
+            "margen_maximo_s": 0.46,
+            "cumple_limite_parcial": true
+        },
+        {
+            "vuelta": 2,
+            "estacion": "E1",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 11.85,
+            "margen_maximo_s": -1.85,
+            "cumple_limite_parcial": false
+        },
+        {
+            "vuelta": 2,
+            "estacion": "E2",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 17.814,
+            "margen_maximo_s": -7.814,
+            "cumple_limite_parcial": false
+        },
+        {
+            "vuelta": 2,
+            "estacion": "E3",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 17.814,
+            "margen_maximo_s": -7.814,
+            "cumple_limite_parcial": false
+        },
+        {
+            "vuelta": 2,
+            "estacion": "E4",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 8.978,
+            "margen_maximo_s": 1.022,
+            "cumple_limite_parcial": true
+        },
+        {
+            "vuelta": 3,
+            "estacion": "E1",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 11.85,
+            "margen_maximo_s": -1.85,
+            "cumple_limite_parcial": false
+        },
+        {
+            "vuelta": 3,
+            "estacion": "E2",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 17.814,
+            "margen_maximo_s": -7.814,
+            "cumple_limite_parcial": false
+        },
+        {
+            "vuelta": 3,
+            "estacion": "E3",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 17.814,
+            "margen_maximo_s": -7.814,
+            "cumple_limite_parcial": false
+        },
+        {
+            "vuelta": 3,
+            "estacion": "E4",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 8.978,
+            "margen_maximo_s": 1.022,
+            "cumple_limite_parcial": true
+        },
+        {
+            "vuelta": 4,
+            "estacion": "E1",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 11.85,
+            "margen_maximo_s": -1.85,
+            "cumple_limite_parcial": false
+        },
+        {
+            "vuelta": 4,
+            "estacion": "E2",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 17.814,
+            "margen_maximo_s": -7.814,
+            "cumple_limite_parcial": false
+        },
+        {
+            "vuelta": 4,
+            "estacion": "E3",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 17.814,
+            "margen_maximo_s": -7.814,
+            "cumple_limite_parcial": false
+        },
+        {
+            "vuelta": 4,
+            "estacion": "E4",
+            "compatibilidad_logica": true,
+            "tiempo_modelado_brazo_s": 8.978,
+            "margen_maximo_s": 1.022,
+            "cumple_limite_parcial": true
+        }
+    ]
+}
