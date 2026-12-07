@@ -10,6 +10,9 @@
   body { font: 15px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; }
   header { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
   h1 { font-size: 20px; margin: 0; }
+  .camara { grid-column: 1 / -1; }
+  .camara img { display: block; width: 100%; max-width: 854px; aspect-ratio: 16 / 9; object-fit: contain;
+                background: #111; border-radius: 6px; }
   .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
   section { border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; }
   h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 8px; opacity: .7; }
@@ -32,6 +35,9 @@
   <span id="aviso"></span>
 </header>
 <div class="grid">
+  <section class="camara"><h2>Cámara <span class="chip" id="video_estado">—</span></h2>
+    <img id="video" alt="Sin video: ¿corre vision_tag con publicar_video?">
+  </section>
   <section><h2>Control</h2>
     <div class="botones">
       <button data-cmd="iniciar">Iniciar</button>
@@ -117,6 +123,13 @@ function pintar(e) {
   $('intervenciones').innerHTML = e.intervenciones.slice().reverse().map(i => fila([hora(i.ts), i.cmd, i.subtipo])).join('');
   $('mensajes').textContent = `mensajes del broker: ${e.mensajes.recibidos}, inválidos: ${e.mensajes.invalidos}`;
 }
+
+// video: un cuadro tras otro; si no hay, reintenta cada segundo
+const video = $('video');
+const siguiente = espera => setTimeout(() => { video.src = '/api/camara.jpg?t=' + Date.now(); }, espera);
+video.onload = () => { chip($('video_estado'), 'en vivo', 'ok'); siguiente(66); };
+video.onerror = () => { chip($('video_estado'), 'SIN VIDEO', 'mal'); siguiente(1000); };
+siguiente(0);
 
 setInterval(async () => {
   try { pintar(await (await fetch('/api/estado')).json()); }

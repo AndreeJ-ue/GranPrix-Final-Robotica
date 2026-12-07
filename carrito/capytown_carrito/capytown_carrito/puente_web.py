@@ -18,6 +18,7 @@ ROS:
 HTTP (0.0.0.0:puerto_http):
   GET  /             web/index.html
   GET  /api/estado   JSON del tablero
+  GET  /api/camara.jpg  último cuadro de /camara/image/compressed (de vision_tag); 404 si tiene más de 2 s
   POST /api/comando  {"cmd": "iniciar" | "estop" | "reanudar" | "reset_carrito" | "declarar",
                       "subtipo": "fisica" | "web" | "teleoperacion" | "software"}
   Toda acción salvo "iniciar" publica un evento de intervención. Si `token_http` no está vacío,
@@ -36,6 +37,8 @@ import paho.mqtt.client as mqtt
 import rclpy
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import CompressedImage
 from std_msgs.msg import Bool, String
 
 from .core.puente import LogicaPuente
@@ -77,6 +80,8 @@ class PuenteWeb(Node):
             self.create_subscription(String, topico, lambda m, c=canal: self.hacia_broker(c, m.data), 10)
         self.create_subscription(String, "/carrito/estado", self.on_estado_piloto, 10)
         self.create_subscription(Odometry, "/odom", self.on_odom, 10)
+        self.foto, self.t_foto = None, 0.0               # video del tablero (no pasa por MQTT)
+        self.create_subscription(CompressedImage, "/camara/image/compressed", self.on_camara, qos_profile_sensor_data)
 
         # MQTT
         self.mqtt = _cliente_mqtt(f"carrito{self.equipo:02d}")
@@ -198,6 +203,12 @@ class PuenteWeb(Node):
                 if self.path == "/api/estado":
                     with nodo.lock:
                         self._responder(200, nodo.L.tablero(time.time()))
+                elif self.path.split("?")[0] == "/api/camara.jpg":
+                    foto = nodo.foto if time.time() - nodo.t_foto < 2.0 else None
+                    if foto:
+                        self._responder(200, foto, "image/jpeg")
+                    else:
+                        self._responder(404, {"error": "sin video"})
                 elif self.path in ("/", "/index.html"):
                     with open(index, "rb") as f:
                         self._responder(200, f.read(), "text/html; charset=utf-8")
@@ -221,6 +232,9 @@ class PuenteWeb(Node):
                 pass
 
         return Manejador
+
+    def on_camara(self, msg):
+        self.foto, self.t_foto = bytes(msg.data), time.time()
 
     def cerrar(self):
         self.http.shutdown()
