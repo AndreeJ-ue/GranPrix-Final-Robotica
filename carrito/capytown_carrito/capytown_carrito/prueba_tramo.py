@@ -14,6 +14,10 @@ espacio libre adelante y alguien listo para levantar el carrito. Ctrl+C lo detie
     ros2 run capytown_carrito prueba_tramo --ros-args -p modo:=recta -p k_rumbo:=0.0
     ros2 run capytown_carrito prueba_tramo --ros-args -p modo:=recta -p k_rumbo:=2.0
     ros2 run capytown_carrito prueba_tramo --ros-args -p modo:=giro -p angulo:=90.0
+    # como el piloto con giro_odom (7 dic): el giro termina cuando /odom llega al ángulo, y la
+    # recta sostiene el rumbo de /odom con k_rumbo
+    ros2 run capytown_carrito prueba_tramo --ros-args -p modo:=giro -p angulo:=90.0 -p cerrado:=true
+    ros2 run capytown_carrito prueba_tramo --ros-args -p modo:=recta -p cerrado:=true -p k_rumbo:=2.0
 """
 import math
 import time
@@ -38,14 +42,19 @@ class PruebaTramo(Node):
         self.declare_parameters("", [
             ("modo", "recta"), ("distancia", 2.0), ("angulo", 90.0), ("v", 0.10), ("w", 0.5),
             ("k_rumbo", 0.0), ("w_rumbo_max", 0.15), ("topico_imu", "/imu"),
+            ("cerrado", False), ("kp_giro", 1.5), ("w_giro_min", 0.25), ("tol_giro_grados", 2.0),
         ])
         gp = lambda n: self.get_parameter(n).value
         self.modo, self.k, self.wmax = gp("modo"), gp("k_rumbo"), gp("w_rumbo_max")
         self.v, self.w = min(abs(gp("v")), 0.20), min(abs(gp("w")), 0.8)
         self.dist, self.ang = gp("distancia"), math.radians(gp("angulo"))
+        self.cerrado, self.kp_giro, self.w_min = bool(gp("cerrado")), gp("kp_giro"), gp("w_giro_min")
+        self.tol = math.radians(gp("tol_giro_grados"))
         if self.modo not in ("recta", "giro"):
             raise SystemExit("modo debe ser recta o giro")
         self.t_mov = self.dist / self.v if self.modo == "recta" else abs(self.ang) / self.w
+        if self.cerrado and self.modo == "giro":
+            self.t_mov *= 3.0                  # límite de seguridad: termina antes, al llegar al ángulo
 
         self.pub = self.create_publisher(Twist, "/cmd_vel", 10)
         self.create_subscription(Odometry, "/odom", self.on_odom, 20)
@@ -88,10 +97,17 @@ class PruebaTramo(Node):
         if self.fase == "moviendo":
             if t - self.t_ini >= self.t_mov:
                 return self.terminar()
+            d_odom = math.atan2(math.sin(self.odom[2] - self.odom0[2]), math.cos(self.odom[2] - self.odom0[2]))
             if self.modo == "recta":
                 cmd.linear.x = self.v
-                if self.k > 0 and self.n_imu:
-                    cmd.angular.z = max(-self.wmax, min(self.wmax, -self.k * self.yaw))
+                rumbo = d_odom if self.cerrado else (self.yaw if self.n_imu else None)
+                if self.k > 0 and rumbo is not None:
+                    cmd.angular.z = max(-self.wmax, min(self.wmax, -self.k * rumbo))
+            elif self.cerrado:
+                err = math.atan2(math.sin(self.ang - d_odom), math.cos(self.ang - d_odom))
+                if abs(err) <= self.tol:
+                    return self.terminar()
+                cmd.angular.z = math.copysign(min(self.w, max(self.w_min, self.kp_giro * abs(err))), err)
             else:
                 cmd.angular.z = math.copysign(self.w, self.ang)
         self.pub.publish(cmd)
@@ -115,7 +131,8 @@ class PruebaTramo(Node):
             else:
                 ca = f"{self.yaw / self.ang:.3f}" if self.n_imu else "?"
                 self.get_logger().info(
-                    f"GIRO comandado {math.degrees(self.ang):+.1f}°. IMU: {imu} (ca = {ca}). "
+                    f"GIRO {'cerrado con /odom' if self.cerrado else 'por tiempo'} {math.degrees(self.ang):+.1f}°. "
+                    f"IMU: {imu} (ca = {ca}). "
                     f"Odometría: {giro_odom:+.1f}°. Si la IMU da el signo contrario, está invertida.")
         self.fase = "fin"
         raise SystemExit

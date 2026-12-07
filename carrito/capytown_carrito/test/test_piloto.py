@@ -255,3 +255,58 @@ def test_reiniciar_vuelta_descarta_la_vuelta_en_curso_y_la_repite():
     assert r["validas"] == [True] * 4
     assert r["vueltas"][1]["t_inicio"] > hecho["t"]              # la vuelta 2 válida empezó después del reinicio
     assert L.resumen()["vueltas_meta"] == 4
+
+
+# ------------------------------------------------------------ giro cerrado con /odom (7 dic)
+
+@pytest.mark.parametrize("semilla", [1, 2, 3])
+def test_giro_con_odometria_con_el_carrito_real(semilla):
+    """Carrito como el del lab: gira 0,82 de lo comandado, con ruido de giro y zona muerta de
+    0,2 rad/s en el sitio. Por tiempo (ca 1,0) no llega a ningún tag; cerrando con /odom, sí."""
+    def mundo():
+        return Mundo(sa=0.82, zona_muerta_w=0.2, ruido_w=0.03, semilla=semilla)
+    r = simular(LogicaPiloto(Parametros(giro_odom=True, k_rumbo=2.0)), mundo())
+    assert r["estado"] == "FIN" and r["validas"] == [True] * 4
+    r = simular(LogicaPiloto(), mundo())
+    assert r["estado"] == "FALLA"
+
+
+def test_saltos_de_odometria_se_descartan():
+    """En el carrito /odom saltó metros y decenas de grados de golpe. El piloto los descarta."""
+    def mundo():
+        return Mundo(sa=0.82, zona_muerta_w=0.2, saltos_odom=0.05, semilla=4)
+    L = LogicaPiloto(Parametros(giro_odom=True, k_rumbo=2.0))
+    r = simular(L, mundo())
+    assert L.saltos_odom > 5
+    assert r["estado"] == "FIN" and r["validas"] == [True] * 4
+
+
+@pytest.mark.parametrize("semilla", [1, 2])
+def test_tag_de_frente_con_rumbo_de_odometria(semilla):
+    """La cámara real lee el tag siempre de frente: el giro que da no sirve. Con el rumbo de la
+    visión el carrito falla; con el de /odom, corregido en cada tramo, da las 4 vueltas."""
+    def mundo():
+        return Mundo(sa=0.82, zona_muerta_w=0.2, ruido_w=0.03, tag_de_frente=True, semilla=semilla)
+    r = simular(LogicaPiloto(Parametros(giro_odom=True, k_rumbo=2.0)), mundo())
+    assert r["estado"] == "FALLA"
+    L = LogicaPiloto(Parametros(giro_odom=True, k_rumbo=2.0, rumbo_vision=False))
+    r = simular(L, mundo())
+    assert r["estado"] == "FIN" and r["validas"] == [True] * 4
+    assert len(L.correcciones_rumbo) >= 12
+
+
+def test_sin_odometria_no_se_mueve_y_sigue_al_volver():
+    """Corte de /odom de 4 s en plena recta (ESP32/micro-ROS): el carrito espera quieto y sigue."""
+    L = LogicaPiloto(Parametros(giro_odom=True, k_rumbo=2.0, rumbo_vision=False))
+    r = simular(L, Mundo(sa=0.82, zona_muerta_w=0.2, corte_odom=(15.0, 19.0), semilla=1))
+    assert L.cortes_odom >= 1
+    assert r["estado"] == "FIN" and r["validas"] == [True] * 4
+
+
+def test_giro_con_odometria_congelada_es_falla_y_no_da_vueltas():
+    """7 dic: /odom llegaba pero no cambiaba y el carrito giró 2,5 vueltas. Ahora para enseguida."""
+    L = LogicaPiloto(Parametros(giro_odom=True, k_rumbo=2.0, rumbo_vision=False))
+    M = Mundo(sa=0.82, zona_muerta_w=0.2, odom_congelada=(5.0, 1e9), semilla=1)
+    r = simular(L, M)
+    assert r["estado"] == "FALLA" and "giro sin respuesta" in L.motivo_falla
+    assert r["t"] < 10.0

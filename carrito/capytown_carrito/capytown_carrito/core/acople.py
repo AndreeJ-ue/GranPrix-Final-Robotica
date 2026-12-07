@@ -34,6 +34,7 @@ class Acople:
     v_max: float = 0.12
     w_max: float = 0.8
     pos_giro: float = 0.01       # m: más cerca que esto, solo se alinea el rumbo
+    w_min_giro: float = 0.0      # rad/s mínimo al girar en el sitio (zona muerta del carrito real)
     fase: str = ""
 
     def reiniciar(self):
@@ -46,7 +47,10 @@ class Acople:
             # ya en posición: solo alinear el rumbo girando en el sitio (el control polar deja
             # a veces 3-4° de giro; visto en la carrera simulada, E2 quedó a 1,8 cm y 3,7°)
             self.fase = "GIRO"
-            return 0.0, max(-self.w_max, min(self.w_max, -2.0 * th))
+            w = max(-self.w_max, min(self.w_max, -2.0 * th))
+            if w and abs(w) < self.w_min_giro:
+                w = math.copysign(self.w_min_giro, w)
+            return 0.0, w
         if self.fase == "GIRO":
             self.fase = "ADELANTE"
         # Con mucho error lateral y poco espacio por delante, el control polar gira de más, se pasa

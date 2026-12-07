@@ -14,7 +14,7 @@ from .geometria import wrap
 class Calibrador:
     alpha: float = 0.35
     paso_max: float = 0.02         # cambio máximo por pit
-    lim: tuple = (0.85, 1.15)
+    lim: tuple = (0.70, 1.30)      # 7 dic: el carrito real gira ~0,82 de lo comandado
     min_L: float = 0.30            # m: tramos más cortos no informan bien la escala
     min_phi: float = math.radians(20)
     cd: float = 1.0

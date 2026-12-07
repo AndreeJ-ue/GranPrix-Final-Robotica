@@ -11,9 +11,16 @@ piloto:
     alpha: 0.35      # paso de calibración
     pre_dock: 0.15   # m antes de la cruz donde termina el lazo abierto; el resto lo guía el tag
     cd_inicial: 1.0  # escalas al arrancar: poner las que dejó el calentamiento
-    ca_inicial: 1.0
+    ca_inicial: 0.82  # 7 dic: giro real ~74° de 90° comandados (odometría y piso coinciden)
     rate: 30.0
-    k_rumbo: 2.0         # retención de rumbo con la IMU en la recta (0 = lazo abierto puro del reto)
+    k_rumbo: 2.0         # retención de rumbo en la recta; con giro_odom usa el rumbo de /odom
+    giro_odom: true      # 7 dic: giro cerrado con /odom (RC-0/RC-1). La IMU da 0 en x, y, z: no se usa
+    kp_giro: 1.5
+    w_giro_min: 0.25     # rad/s: zona muerta del giro en el sitio (~0,2 medida en RC-1)
+    tol_giro_grados: 2.0
+    rumbo_vision: false  # 7 dic: la cámara no ve el giro con el tag de 6 cm (lo lee "de frente"):
+                         # el tag da la posición; el rumbo sale de /odom, corregido en cada tramo
+                         # con la dirección real del recorrido. Al inicio: carrito ALINEADO en E1
     w_rumbo_max: 0.15    # rad/s máximo de esa corrección
     topico_imu: "/imu"   # verificar en el carrito: ros2 topic list | grep imu
 

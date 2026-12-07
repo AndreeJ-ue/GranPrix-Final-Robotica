@@ -58,6 +58,32 @@ class Parametros:
     cola: float = 0.45              # m antes de la cruz donde espera si la estación está ocupada
     no_admitidas_max: int = 3       # rechazos sin haber visto nuestro CAMBIANDO antes de contar reintento
     t_reintentar_cola: float = 4.0  # s en la cruz sin cambio de estado: vuelve a pedir igual
+    # Giro cerrado con la odometría (RC-0 calibró r y b_eff: 357° reales contra 361° de /odom; en
+    # RC-1 el giro de 90° con /odom quedó a 1,9°). El carrito real gira ~0,82 de lo comandado y varía
+    # ±6° entre giros: por tiempo no alcanza. Con giro_odom el giro termina cuando /odom llega al
+    # rumbo pedido, y la retención de la recta (k_rumbo) también usa el rumbo de /odom, no la IMU.
+    giro_odom: bool = False
+    kp_giro: float = 1.5            # rad/s por rad de error
+    w_giro_min: float = 0.25        # rad/s: zona muerta del giro en el sitio (~0,2 en RC-1)
+    tol_giro: float = math.radians(2.0)
+    # Filtro de saltos de /odom (7 dic: en el carrito /odom saltó -15 m y +54° en una recta de 2 m).
+    # Entre dos mensajes (11-20 Hz) el carrito avanza ~1 cm y gira ~4°: un paso mayor es un salto y
+    # se descarta; la pose sigue desde ahí con los incrementos buenos.
+    salto_pos: float = 0.15
+    salto_ang: float = math.radians(30.0)
+    # Rumbo de las lecturas del tag (7 dic). Con el tag de 6 cm la cámara real no ve el giro del
+    # carrito: solvePnP da el tag "de frente" (5 cm a la izquierda y 10° a la izquierda se leen
+    # igual). Con rumbo_vision False la lectura conserva solo la POSICIÓN del tag respecto al
+    # carrito (distancia y dirección, que sí son fiables) y el rumbo sale de map->odom: al inicio
+    # se supone el carrito alineado en la cruz (lo pone la persona) y después lo sigue /odom.
+    rumbo_vision: bool = True
+    tag_en_dock: tuple = (0.38, 0.0)   # m: centro del tag en el marco del dock (= T de vision.yaml)
+    # 7 dic: el carrito dio 2,5 vueltas en el sitio con la pose creída quieta: /odom dejó de
+    # cambiar (corte de micro-ROS / ESP32; la IMU también se cortaba). Sin /odom fresca no se mueve,
+    # y si al girar /odom no avanza, FALLA en vez de girar a ciegas.
+    odom_max: float = 0.5            # s sin /odom -> quieto hasta que vuelva
+    giro_chequeo: float = 1.5        # s girando: /odom debe haber girado al menos giro_min_avance
+    giro_min_avance: float = math.radians(8.0)
 
 
 @dataclass
@@ -82,11 +108,21 @@ class LogicaPiloto:
         self.p = p or Parametros()
         self.fsm = Maquina(0.0)
         self.cal = Calibrador(alpha=self.p.alpha)
-        self.acople = Acople()
+        self.acople = Acople(w_min_giro=self.p.w_giro_min if self.p.giro_odom else 0.0)
         self.dock = 1                       # dock donde está o hacia el que va
         self.vuelta = 1
         self.pieza: Optional[str] = None
         self.pose_odom: Optional[Pose] = None
+        self.odom_crudo: Optional[Pose] = None
+        self.saltos_odom = 0
+        self.t_odom: Optional[float] = None
+        self.cortes_odom = 0
+        self.chequeo_giro: Optional[tuple] = None   # (t, rumbo) al último control de avance del giro
+        self.giro_sin_odom = False
+        self.rumbo_fijo = False                     # map->odom ya tiene el rumbo (rumbo_vision False)
+        self.corregir_rumbo_tramo = False           # falta corregir el rumbo con la llegada de este tramo
+        self.delta_rumbo = 0.0                      # corrección medida, hasta que map->odom la absorba
+        self.correcciones_rumbo: List[float] = []   # grados, una por tramo (para el informe)
         self.map_odom: Pose = (0.0, 0.0, 0.0)
         self.lecturas: List[Tuple[float, Pose, Pose]] = []     # (t de la foto, rel en el dock, odom en ese instante)
         self.hist_odom: List[Tuple[float, Pose]] = []          # (t, pose_odom) de los últimos ~2 s
@@ -138,13 +174,26 @@ class LogicaPiloto:
         self.giro_imu: Optional[float] = None       # giro medido por la IMU al terminar el giro del tramo
         self.imu_valida = True                      # se apaga si la IMU no coincide con el giro comandado
         self.motivo_imu = ""
+        self.yaw_inicio_odom: Optional[float] = None
+        self.giro_hecho = True
 
     # ================================================================ entradas
 
     def odom(self, pose: Pose, t: Optional[float] = None):
         """Con `t` (hora de la odometría) se guarda un historial para asociar cada foto con la
-        odometría de su instante, no con la del momento en que llega la lectura."""
+        odometría de su instante, no con la del momento en que llega la lectura.
+        La pose que se usa es la cruda sin sus saltos (ver salto_pos / salto_ang)."""
+        cruda = tuple(pose)
+        if self.odom_crudo is not None and self.pose_odom is not None:
+            paso = relativa(self.odom_crudo, cruda)           # incremento en el marco del carrito
+            if math.hypot(paso[0], paso[1]) > self.p.salto_pos or abs(paso[2]) > self.p.salto_ang:
+                self.saltos_odom += 1
+                paso = (0.0, 0.0, 0.0)
+            pose = componer(self.pose_odom, paso)
+        self.odom_crudo = cruda
         self.pose_odom = pose
+        if t is not None:
+            self.t_odom = t
         if t is not None:
             self.hist_odom.append((t, pose))
             if self.hist_odom[0][0] < t - 2.0:
@@ -180,8 +229,40 @@ class LogicaPiloto:
         if od is None:
             self.tags_descartados["sin_odom"] += 1
             return
+        if not self.p.rumbo_vision:
+            rel = self._rel_con_rumbo_odom(dock, rel, od)
         self.lecturas.append((t, rel, od))
         del self.lecturas[:-20]
+
+    def _rel_con_rumbo_odom(self, dock: int, rel: Pose, od: Pose) -> Pose:
+        """Misma posición del tag vista desde el carrito, con el rumbo de map->odom (o 0 al inicio)."""
+        tx, ty = self.p.tag_en_dock
+        c, s = math.cos(rel[2]), math.sin(rel[2])
+        ex, ey = tx - rel[0], ty - rel[1]
+        px, py = c * ex + s * ey, -s * ex + c * ey          # tag en el marco del carrito (medido)
+        th = wrap(componer(self.map_odom, od)[2] - pose_dock(dock)[2]) if self.rumbo_fijo else 0.0
+
+        def con(th):
+            c, s = math.cos(th), math.sin(th)
+            return (tx - (c * px - s * py), ty - (s * px + c * py), th)
+
+        # Primera lectura del tramo: el error de rumbo de /odom (~1 % de cada giro) se acumula
+        # vuelta a vuelta. Se mide con la traslación: dirección real del tramo (de la pose de salida
+        # a la medida con el tag) contra la que creía /odom. 2 m de recta y ~1 cm de error en la
+        # posición del tag dan ~0,3°. Se itera porque la posición medida depende del rumbo.
+        if self.rumbo_fijo and self.corregir_rumbo_tramo and self.inicio_tramo is not None:
+            sx, sy = self.inicio_tramo[0], self.inicio_tramo[1]
+            b = componer(self.map_odom, od)
+            if math.hypot(b[0] - sx, b[1] - sy) > 0.8:
+                ang_b = math.atan2(b[1] - sy, b[0] - sx)
+                d = 0.0
+                for _ in range(4):
+                    m = componer(pose_dock(dock), con(th + d))
+                    d = wrap(math.atan2(m[1] - sy, m[0] - sx) - ang_b)
+                self.delta_rumbo = max(-math.radians(10), min(math.radians(10), d))
+                self.correcciones_rumbo.append(round(math.degrees(self.delta_rumbo), 2))
+                self.corregir_rumbo_tramo = False
+        return con(th + self.delta_rumbo)
 
     def imu(self, t: float, wz: float):
         """Velocidad angular z del giróscopo (rad/s). Integra el rumbo; con el carrito quieto
@@ -259,6 +340,7 @@ class LogicaPiloto:
             self.pedido_iniciar = True
         elif cmd == "reset_carrito" and self.fsm.estado is Estado.FALLA:
             self.reintentos = 0
+            self.rumbo_fijo = False             # la persona lo deja alineado en la cruz
             self._a_medir(t, Estado.ACOPLANDO, "reset humano")
         elif cmd == "reiniciar_vuelta" and self.fsm.estado not in (Estado.ESPERA, Estado.FIN):
             # botón del tablero (intervención web): la vuelta en curso se descarta y la misma vuelta
@@ -282,7 +364,7 @@ class LogicaPiloto:
         return {"estado": self.estado.value, "modo": self.modo, "dock": self.dock, "vuelta": self.vuelta,
                 "pieza": self.pieza, "cd": round(self.cal.cd, 4), "ca": round(self.cal.ca, 4),
                 "reintentos": self.reintentos, "pose": None if pm is None else [round(x, 4) for x in pm],
-                "falla": self.motivo_falla or None, "permiso": self.permiso, "vueltas_meta": self.p.vueltas,
+                "falla": self.motivo_falla or None, "saltos_odom": self.saltos_odom, "cortes_odom": self.cortes_odom, "permiso": self.permiso, "vueltas_meta": self.p.vueltas,
                 "tags_descartados": dict(self.tags_descartados),
                 "imu": None if self.yaw_imu is None else ("ok" if self.imu_valida else self.motivo_imu)}
 
@@ -313,9 +395,17 @@ class LogicaPiloto:
         elif e is Estado.NAVEGANDO and self._llego_a_cola(t):
             self._a_cola(t, en_cruz=False)
         elif e is Estado.NAVEGANDO:
-            v, w = perfil(t - self.t_tramo, self.tramo, self.p.v, self.p.w)
-            if v > 0.0:
-                w = self._rumbo()
+            w_giro = self._giro_odom(t)
+            if self.giro_sin_odom:
+                self.giro_sin_odom = False
+                self._falla(t, "giro sin respuesta de /odom (¿se cortó el ESP32?)", msgs)
+                w_giro = 0.0
+            if w_giro is not None:
+                v, w = 0.0, w_giro
+            else:
+                v, w = perfil(t - self.t_tramo, self.tramo, self.p.v, self.p.w)
+                if v > 0.0:
+                    w = self._rumbo()
             if t - self.t_tramo >= self.tramo.t_previsto:
                 self.pit = RegistroPit(self.vuelta, self.dock, t)
                 self.fsm.ir(Estado.ACOPLANDO, t, "fin del lazo abierto")
@@ -347,14 +437,43 @@ class LogicaPiloto:
         else:
             self.quieto_desde = None
 
+    def _giro_odom(self, t) -> Optional[float]:
+        """w del giro cerrado con /odom, o None si no aplica o ya terminó. Mientras gira, corre
+        t_tramo para que el perfil por tiempo no empiece la recta; al terminar, la recta empieza ya."""
+        if not self.p.giro_odom or self.giro_hecho or self.yaw_inicio_odom is None:
+            return None
+        err = wrap(self.yaw_inicio_odom + self.tramo.phi - self.pose_odom[2])
+        if abs(err) <= self.p.tol_giro:
+            self.giro_hecho = True
+            self.t_tramo = t - self.tramo.t_giro
+            return None
+        if t - self.t_tramo > self.tramo.t_giro - 0.05:
+            self.t_tramo = t - (self.tramo.t_giro - 0.05)
+        yaw = self.pose_odom[2]
+        if self.chequeo_giro is None:
+            self.chequeo_giro = (t, yaw)
+        elif t - self.chequeo_giro[0] >= self.p.giro_chequeo:
+            if abs(wrap(yaw - self.chequeo_giro[1])) < self.p.giro_min_avance:
+                self.giro_sin_odom = True
+                return 0.0
+            self.chequeo_giro = (t, yaw)
+        return math.copysign(min(self.p.w, max(self.p.w_giro_min, self.p.kp_giro * abs(err))), err)
+
+    def _yaw_rumbo(self):
+        """(rumbo actual, rumbo al empezar el tramo) de la fuente de la retención: /odom o IMU."""
+        if self.p.giro_odom:
+            return (None, None) if self.yaw_inicio_odom is None else (self.pose_odom[2], self.yaw_inicio_odom)
+        return self.yaw_imu, self.yaw_inicio
+
     def _rumbo(self) -> float:
         """Corrección de rumbo en la recta: sostiene el rumbo que el tramo pedía (inicio + phi),
         medido con la IMU. Corrige también el error del giro en lazo abierto. Solo usa w: el
         carrito es diferencial. Con k_rumbo = 0 o sin IMU, la recta queda en lazo abierto puro."""
-        if self.p.k_rumbo <= 0.0 or not self.imu_valida or self.yaw_imu is None or self.yaw_inicio is None:
+        yaw, yaw0 = self._yaw_rumbo()
+        if self.p.k_rumbo <= 0.0 or not self.imu_valida or yaw is None or yaw0 is None:
             return 0.0
         if self.giro_imu is None:                       # primer instante de la recta: el giro terminó
-            self.giro_imu = self.yaw_imu - self.yaw_inicio
+            self.giro_imu = wrap(yaw - yaw0)
             phi = self.tramo.phi_cmd
             # IMU montada al revés, tópico equivocado o giróscopo muerto: el giro medido no se parece
             # al comandado. Corregir con ella llevaría al carrito al lado contrario: se apaga.
@@ -363,7 +482,7 @@ class LogicaPiloto:
                 self.motivo_imu = f"giro IMU {math.degrees(self.giro_imu):.0f}° vs comandado {math.degrees(phi):.0f}°"
                 self.giro_imu = None
                 return 0.0
-        err = wrap(self.yaw_inicio + self.tramo.phi - self.yaw_imu)
+        err = wrap(yaw0 + self.tramo.phi - yaw)
         return max(-self.p.w_rumbo_max, min(self.p.w_rumbo_max, self.p.k_rumbo * err))
 
     # ================================================================ estados
@@ -378,6 +497,8 @@ class LogicaPiloto:
         """Pose medida en el mapa, y map->odom corregido para que la pose creída sea esa."""
         medida = componer(pose_dock(self.dock), rel)
         self.map_odom = componer(medida, relativa(odom_lectura, (0.0, 0.0, 0.0)))
+        self.rumbo_fijo = True
+        self.delta_rumbo = 0.0                  # ya está en map->odom
         return medida
 
     def _llegada(self, medida, avance_pendiente, msgs, odom_lectura=None):
@@ -516,10 +637,13 @@ class LogicaPiloto:
             return
         sig = SIGUIENTE[self.dock]
         self.inicio_tramo = self.pose_map
+        self.corregir_rumbo_tramo = not self.p.rumbo_vision
         self.tramo = planear(self.inicio_tramo, sig, self.cal.cd, self.cal.ca, self.p.v, self.p.w,
                              quedar_antes=self.p.pre_dock)
         self.dock, self.t_tramo, self.reintentos, self.no_admitidas = sig, t, 0, 0
         self.yaw_inicio, self.giro_imu = self.yaw_imu, None
+        self.yaw_inicio_odom, self.giro_hecho = self.pose_odom[2], not self.p.giro_odom
+        self.chequeo_giro = None
         self.lecturas.clear()
         self.fsm.ir(Estado.NAVEGANDO, t, f"hacia E{sig}", limite=1.5 * self.tramo.t_previsto + 2.0)
 
@@ -566,7 +690,10 @@ class LogicaPiloto:
         quieto y los relojes de los estados congelados. Si el permiso vuelve para la MISMA tanda,
         sigue donde estaba (como tras la roja)."""
         corriendo = self.fsm.estado not in (Estado.ESPERA, Estado.FIN, Estado.FALLA)
-        if self.roja or self.detenido or (corriendo and not self.permiso):
+        sin_odom = corriendo and self.t_odom is not None and t - self.t_odom > self.p.odom_max
+        if sin_odom and self.pausa_desde is None:
+            self.cortes_odom += 1
+        if self.roja or self.detenido or (corriendo and not self.permiso) or sin_odom:
             if self.pausa_desde is None:
                 self.pausa_desde = t
             return True
@@ -579,6 +706,8 @@ class LogicaPiloto:
             if self.cola_desde is not None:
                 self.cola_desde += dt
             self.pausa_desde = None
+            if self.chequeo_giro is not None:
+                self.chequeo_giro = (self.chequeo_giro[0] + dt, self.chequeo_giro[1])
         return False
 
 

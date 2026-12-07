@@ -14,7 +14,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
-from .geometria import TOL_ANG, TOL_POS, componer, pose_dock, relativa, wrap
+from .geometria import TOL_ANG, TOL_POS, componer, pose_dock, relativa, wrap  # noqa: F401
 
 Pose = Tuple[float, float, float]
 
@@ -32,6 +32,12 @@ class Mundo:
     t_cambio: float = 5.0
     semilla: int = 1
     deriva_recta: float = 0.0        # rad/s de giro espurio al avanzar (un lado empuja más que el otro)
+    zona_muerta_w: float = 0.0       # rad/s: bajo esto no gira en el sitio (real ~0,2, RC-1)
+    saltos_odom: float = 0.0         # saltos de /odom por segundo (en el carrito: -15 m, +54°)
+    corte_odom: Optional[Tuple[float, float]] = None   # (desde, hasta) s: /odom no llega
+    odom_congelada: Optional[Tuple[float, float]] = None   # (desde, hasta) s: llega, pero no cambia
+    tag_de_frente: bool = False      # como la cámara real (7 dic): el giro leído es el de un tag que
+                                     # mira a la cámara; la posición del tag sí es la real
     sesgo_gyro: float = 0.004        # rad/s, sesgo del giróscopo (el piloto lo estima quieto)
     ruido_gyro: float = 0.002        # rad/s por lectura
     escala_gyro: float = 0.0         # error de escala del giróscopo
@@ -61,12 +67,17 @@ class Mundo:
         g = self.rng.gauss
         vr = v * self.sd * (1 + g(0, self.ruido_v))
         wr = w * self.sa + (g(0, self.ruido_w) if (v or w) else 0.0) + (self.deriva_recta if v > 0 else 0.0)
+        if v == 0.0 and abs(w) < self.zona_muerta_w:     # en el sitio, el carrito real no gira bajo ~0,2 rad/s
+            wr = 0.0
         self.wz = wr
         x, y, th = self.pose
         self.pose = (x + vr * math.cos(th) * dt, y + vr * math.sin(th) * dt, wrap(th + wr * dt))
         vo, wo = vr * (1 + self.deriva_odom[0]), wr * (1 + self.deriva_odom[1])
         xo, yo, tho = self.odom
         self.odom = (xo + vo * math.cos(tho) * dt, yo + vo * math.sin(tho) * dt, wrap(tho + wo * dt))
+        if self.saltos_odom and self.rng.random() < self.saltos_odom * dt:
+            u = self.rng.uniform
+            self.odom = (self.odom[0] + u(-3, 3), self.odom[1] + u(-3, 3), wrap(self.odom[2] + u(-1.5, 1.5)))
         self.t += dt
 
     # ------------------------------------------------------------ sensores
@@ -80,7 +91,13 @@ class Mundo:
             # ~70 px a 1280x720) y con el carrito girado menos de 35°
             if -0.45 < rel[0] < 0.25 and abs(rel[1]) < 0.20 and abs(rel[2]) < math.radians(35):
                 g = self.rng.gauss
-                return n, (rel[0] + g(0, self.ruido_tag[0]), rel[1] + g(0, self.ruido_tag[0]), rel[2] + g(0, self.ruido_tag[1]))
+                rel = (rel[0] + g(0, self.ruido_tag[0]), rel[1] + g(0, self.ruido_tag[0]), rel[2] + g(0, self.ruido_tag[1]))
+                if self.tag_de_frente:
+                    T = (0.38, 0.0, math.pi)
+                    tag = relativa(rel, T)                       # tag en el marco del carrito
+                    psi = math.atan2(-tag[1], 0.12 - tag[0])     # su normal apunta a la cámara (12 cm)
+                    rel = componer(T, relativa((tag[0], tag[1], psi), (0.0, 0.0, 0.0)))
+                return n, rel
         return None
 
     def leer_imu(self) -> float:
@@ -172,7 +189,12 @@ def simular(logica, mundo: Mundo, t_max=12 * 60.0, dt=1 / 30.0, tras_iniciar=Non
     logica.orden("iniciar", 0.0)
     vueltas, eventos, llegadas, en_camino = [], [], [], []
     while mundo.t < t_max:
-        logica.odom(mundo.odom, mundo.t)
+        c, f = mundo.corte_odom, mundo.odom_congelada
+        if f and f[0] <= mundo.t < f[1]:
+            mundo._congelada = getattr(mundo, "_congelada", None) or mundo.odom
+            logica.odom(mundo._congelada, mundo.t)
+        elif not (c and c[0] <= mundo.t < c[1]):
+            logica.odom(mundo.odom, mundo.t)
         logica.imu(mundo.t, mundo.leer_imu())
         lect = mundo.leer_tag()
         if lect:

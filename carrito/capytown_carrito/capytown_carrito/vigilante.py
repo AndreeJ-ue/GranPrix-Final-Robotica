@@ -74,7 +74,8 @@ def main(args=None):
     except KeyboardInterrupt:
         pass
     finally:
-        node.pub.publish(Twist())
+        if rclpy.ok():                  # con Ctrl+C el contexto ya cerró: no publicar
+            node.pub.publish(Twist())
         node.destroy_node()
         rclpy.try_shutdown()
 

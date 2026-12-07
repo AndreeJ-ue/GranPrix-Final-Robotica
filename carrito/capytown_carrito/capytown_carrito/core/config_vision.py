@@ -20,6 +20,7 @@ POR_DEFECTO = {
     "lado": 0.06,
     "error_max_px": 1.5,
     "ids_validos": [1, 2, 3, 4],
+    "en_plano": True,                                 # False: pose de solvePnP sola (sin ajuste en el piso)
 }
 
 
@@ -58,7 +59,8 @@ def camara(cfg, ancho=None, alto=None) -> Camara:
 def medidores(cfg, cam: Camara) -> dict:
     """Un Medidor por dock, cada uno con la pose y la altura de su tag."""
     m = Montaje(**cfg["montaje"])
-    return {n: Medidor(cam, m, tuple(d["T"]), d["altura"], cfg["lado"], cfg["error_max_px"], tuple(cfg["ids_validos"]))
+    return {n: Medidor(cam, m, tuple(d["T"]), d["altura"], cfg["lado"], cfg["error_max_px"], tuple(cfg["ids_validos"]),
+                    bool(cfg.get("en_plano", True)))
             for n, d in cfg["docks"].items()}
 
 

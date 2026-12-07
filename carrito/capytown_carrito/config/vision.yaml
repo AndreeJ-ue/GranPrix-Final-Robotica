@@ -1,11 +1,14 @@
 # Calibración de la visión del carrito eq05. La escribe calibrar_vision.py (fase 1).
 #
-# 7 dic: MEDIDAS FÍSICAS de Simón (memoria del 6 dic) en vez de los nominales del reto.
-# Con lado 0,06 m y altura 0,10 m el ajuste rechazaba 0/28 fotos: si el tag mide 3 cm, cada pose
-# salía al doble de distancia. Confirmar con regla el CUADRADO NEGRO del tag de la pista.
+# 7 dic (lab): medido con regla en la pista: cuadrado NEGRO 6 cm, centro a 5,5 cm, cruz a tag 38 cm.
+# Simón había anotado 3 cm. Con 0,06 y altura 0,10 el ajuste rechazaba 0/28 fotos; la altura
+# (0,10 -> 0,055) pudo ser la causa. Si en la cruz dx sale a decenas de cm de 0, revisar el
+# lado (0,03) antes que nada.
 # Siguen pendientes la distorsión (D = 0) y el cabeceo; `calibrar_vision cabeceo` y `tag` los ajustan.
-camara:                 # tablero V2 de Simón: 16 fotos, RMS 0,611 px, a 1280x720 (D no recibida: 0)
-  K: [1291.6, 0.0, 661.7, 0.0, 1298.0, 427.8, 0.0, 0.0, 1.0]
+camara:                 # 7 dic: f corregida con el tag a 0, 20 y 40 cm de la cruz (centro: tablero V2)
+  # Con fx 1291,6 las distancias salían x1,21 (24 y 49 cm para 20 y 40 reales); con el fov nominal
+  # x0,85. Las dos dan f ~1066-1071. Con esta K: dx -3,9 / -23,6 / -44,3 cm para 0 / -20 / -40.
+  K: [1066.0, 0.0, 661.7, 0.0, 1071.0, 427.8, 0.0, 0.0, 1.0]
   D: [0.0, 0.0, 0.0, 0.0, 0.0]
   ancho: 1280
   alto: 720
@@ -21,6 +24,7 @@ docks:                  # tag en cada dock: T = [x, y, giro de su normal (rad)],
   2: {T: [0.38, 0.0, 3.14159], altura: 0.055}
   3: {T: [0.38, 0.0, 3.14159], altura: 0.055}
   4: {T: [0.38, 0.0, 3.14159], altura: 0.055}
-lado: 0.03              # lado del cuadrado NEGRO medido: 3 cm (el nominal del reto era 6 cm)
-error_max_px: 1.5
+lado: 0.06              # lado del cuadrado NEGRO medido con regla en la pista (7 dic)
+error_max_px: 15.0         # 7 dic: con D = 0 el tag (400 px en la cruz) da ~10 px de error; volver a 1,5 con D
+en_plano: false         # 7 dic: el ajuste en el piso no calza hasta medir K/cabeceo; se usa solvePnP solo
 ids_validos: [1, 2, 3, 4]   # o [0, 1, 2, 3]: pregunta pendiente al docente

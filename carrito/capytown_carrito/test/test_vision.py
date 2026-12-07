@@ -122,3 +122,12 @@ def test_promediar_resiste_una_lectura_mala():
     assert v.promediar(buenas + [(0.30, 0.20, 1.0)]) == pytest.approx((0.010, -0.005, 0.02))
     cerca_de_pi = [(0, 0, math.pi - 0.01), (0, 0, -math.pi + 0.01), (0, 0, math.pi - 0.01)]
     assert v.promediar(cerca_de_pi)[2] == pytest.approx(math.pi - 0.01)
+
+
+def test_config_en_plano_se_puede_apagar():
+    from capytown_carrito.core import config_vision as cvz
+    cfg = cvz.cargar()
+    cam = cvz.camara(cfg, 1280, 720)
+    assert all(m.en_plano for m in cvz.medidores(cfg, cam).values())
+    cfg["en_plano"] = False
+    assert not any(m.en_plano for m in cvz.medidores(cfg, cam).values())

@@ -67,11 +67,17 @@ class Piloto(Node):
             ("equipo", d.equipo), ("vueltas", d.vueltas), ("v", d.v), ("w", d.w), ("alpha", d.alpha),
             ("pre_dock", d.pre_dock), ("cd_inicial", 1.0), ("ca_inicial", 1.0), ("rate", 30.0),
             ("k_rumbo", d.k_rumbo), ("w_rumbo_max", d.w_rumbo_max), ("topico_imu", "/imu"),
+            ("giro_odom", d.giro_odom), ("kp_giro", d.kp_giro), ("w_giro_min", d.w_giro_min),
+            ("tol_giro_grados", 2.0), ("rumbo_vision", d.rumbo_vision),
         ])
         gp = lambda n: self.get_parameter(n).value
         self.L = LogicaPiloto(Parametros(equipo=gp("equipo"), vueltas=gp("vueltas"), v=gp("v"), w=gp("w"),
                                          alpha=gp("alpha"), pre_dock=gp("pre_dock"),
-                                         k_rumbo=gp("k_rumbo"), w_rumbo_max=gp("w_rumbo_max")))
+                                         k_rumbo=gp("k_rumbo"), w_rumbo_max=gp("w_rumbo_max"),
+                                         giro_odom=bool(gp("giro_odom")), kp_giro=gp("kp_giro"),
+                                         w_giro_min=gp("w_giro_min"),
+                                         tol_giro=math.radians(gp("tol_giro_grados")),
+                                         rumbo_vision=bool(gp("rumbo_vision"))))
         # escalas que dejó el calentamiento o la tanda anterior: la primera vuelta llega mejor
         self.L.cal.cd, self.L.cal.ca = float(gp("cd_inicial")), float(gp("ca_inicial"))
         self.n_pits = 0
@@ -101,7 +107,8 @@ class Piloto(Node):
         self.create_timer(1.0 / gp("rate"), self.tick)
         self.create_timer(0.5, self.publicar_estado)
         self.get_logger().info(f"piloto listo: equipo {gp('equipo')}, cd {self.L.cal.cd}, ca {self.L.cal.ca}, "
-                               f"rumbo IMU {'k=' + str(gp('k_rumbo')) + ' en ' + gp('topico_imu') if gp('k_rumbo') > 0 else 'apagado'}")
+                               + (f"giro y rumbo con /odom (k_rumbo {gp('k_rumbo')})" if gp('giro_odom') else
+                                f"rumbo IMU {'k=' + str(gp('k_rumbo')) + ' en ' + gp('topico_imu') if gp('k_rumbo') > 0 else 'apagado'}"))
 
     # ------------------------------------------------------------ entradas
     def on_odom(self, msg):
@@ -193,7 +200,8 @@ def main(args=None):
     except KeyboardInterrupt:
         pass
     finally:
-        node.pub_cmd.publish(Twist())
+        if rclpy.ok():                  # con Ctrl+C el contexto ya cerró: no publicar
+            node.pub_cmd.publish(Twist())
         node.destroy_node()
         rclpy.try_shutdown()
 
