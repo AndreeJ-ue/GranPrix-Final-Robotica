@@ -1,18 +1,26 @@
 # Calibración de la visión del carrito eq05. La escribe calibrar_vision.py (fase 1).
-# Valores NOMINALES hasta calibrar: no sirven para medir de verdad.
-camara: null            # K, D, ancho, alto  <- calibrar_vision camara
+#
+# 7 dic: MEDIDAS FÍSICAS de Simón (memoria del 6 dic) en vez de los nominales del reto.
+# Con lado 0,06 m y altura 0,10 m el ajuste rechazaba 0/28 fotos: si el tag mide 3 cm, cada pose
+# salía al doble de distancia. Confirmar con regla el CUADRADO NEGRO del tag de la pista.
+# Siguen pendientes la distorsión (D = 0) y el cabeceo; `calibrar_vision cabeceo` y `tag` los ajustan.
+camara:                 # tablero V2 de Simón: 16 fotos, RMS 0,611 px, a 1280x720 (D no recibida: 0)
+  K: [1291.6, 0.0, 661.7, 0.0, 1298.0, 427.8, 0.0, 0.0, 1.0]
+  D: [0.0, 0.0, 0.0, 0.0, 0.0]
+  ancho: 1280
+  alto: 720
 fov_h: 70.0             # solo si no hay camara ni camera_info
-montaje:                # cámara respecto al centro del carrito; x, z con regla; cabeceo <- calibrar_vision cabeceo
-  x: 0.10
+montaje:                # cámara respecto al centro del carrito (medido por Simón)
+  x: 0.12               # 12 cm adelantada
   y: 0.0
-  z: 0.10
-  cabeceo: 0.0
+  z: 0.08               # lente a 8 cm del piso
+  cabeceo: 0.0          # <- calibrar_vision cabeceo
   guinada: 0.0
-docks:                  # tag en cada dock: T = [x, y, giro de su normal (rad)], altura del centro; <- calibrar_vision tag
-  1: {T: [0.38, 0.0, 3.14159], altura: 0.10}
-  2: {T: [0.38, 0.0, 3.14159], altura: 0.10}
-  3: {T: [0.38, 0.0, 3.14159], altura: 0.10}
-  4: {T: [0.38, 0.0, 3.14159], altura: 0.10}
-lado: 0.06
+docks:                  # tag en cada dock: T = [x, y, giro de su normal (rad)], altura del centro
+  1: {T: [0.38, 0.0, 3.14159], altura: 0.055}   # cruz a tag 38 cm; centro del tag a 5,5 cm
+  2: {T: [0.38, 0.0, 3.14159], altura: 0.055}
+  3: {T: [0.38, 0.0, 3.14159], altura: 0.055}
+  4: {T: [0.38, 0.0, 3.14159], altura: 0.055}
+lado: 0.03              # lado del cuadrado NEGRO medido: 3 cm (el nominal del reto era 6 cm)
 error_max_px: 1.5
 ids_validos: [1, 2, 3, 4]   # o [0, 1, 2, 3]: pregunta pendiente al docente
