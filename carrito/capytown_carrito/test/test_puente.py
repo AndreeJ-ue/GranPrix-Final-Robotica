@@ -195,3 +195,80 @@ def test_turno_de_estacion_solo_si_se_habilita():
     assert ("granprix/estacion/+/turno", 1) in p.suscripciones()
     (ros, data), = p.entrante("granprix/estacion/2/turno", b'{"v": 1, "ts": 1, "equipo": 3}')
     assert ros == "/estacion/turno" and json.loads(data) == {"n": 2, "msg": {"v": 1, "ts": 1, "equipo": 3}}
+
+
+# ------------------------------------------------------------ tablero (sección 8 del reto)
+
+def _pit(vuelta, estacion, llegada, **kw):
+    return json.dumps({"vuelta": vuelta, "estacion": estacion, "llegada": llegada, "t_pit": 6.0,
+                       "e_pos_antes": 0.02, "e_ang_antes": 2.0, "e_pos_despues": 0.008, "e_ang_despues": 0.5,
+                       "reintentos": 0, "pieza": "A", **kw})
+
+
+def test_sectores_con_colores_de_la_f1(p):
+    llegadas = [(1, 1, 0.0), (1, 2, 30.0), (1, 3, 60.0), (1, 4, 90.0),
+                (2, 1, 121.0), (2, 2, 149.0), (2, 3, 181.0)]
+    for v, e, t in llegadas:
+        p.pit(_pit(v, e, t))
+    s = p.tablero(200.0)["sectores"]
+    assert s[0]["s"]["1"] == {"t": 30.0, "color": "verde"}          # mejor personal al marcarlo; luego lo mejoró
+    assert s[1]["s"]["1"] == {"t": 28.0, "color": "morado"}         # mejor de la tanda
+    assert s[0]["s"]["2"]["color"] == "morado" and s[1]["s"]["2"]["color"] == "amarillo"
+    assert s[0]["s"]["4"]["t"] == 31.0                                 # E4 -> E1 de la vuelta siguiente
+
+
+def test_cronometro_mejor_ultima_y_delta(p):
+    for n, (a, b) in enumerate([(0, 100.0), (100, 195.0), (195, 296.0)], 1):
+        p.registrar("vuelta", json.dumps({"v": 1, "ts": b, "equipo": 5, "numero": n, "t_inicio": a, "t_fin": b}))
+    c = p.tablero(300.0)["cronometro"]
+    assert c["tiempos"] == [100.0, 95.0, 101.0] and c["mejor"] == 95.0 and c["ultima"] == 101.0 and c["delta"] == 6.0
+
+
+def test_estado_de_estaciones_y_error_del_pit(p):
+    p.estado_piloto(json.dumps({"estado": "ACOPLANDO", "dock": 2, "reintentos": 1}), 10.0)
+    p.desde_ros("/estacion/estado", json.dumps({"n": 3, "msg": {"estado": "CAMBIANDO"}}), 10.0)
+    p.pit(_pit(1, 1, 0.0))
+    e = p.tablero(10.5)["estaciones_tablero"]
+    assert e["2"]["estado"] == "reintento" and e["3"]["estado"] == "ocupada" and e["4"]["estado"] == "libre"
+    assert e["1"]["pit"]["e_pos_antes"] == 0.02 and e["1"]["pit"]["e_pos_despues"] == 0.008
+
+
+@pytest.mark.parametrize("estado,vigilante,bandera,fase,esperada", [
+    ("NAVEGANDO", "ok", "verde", "carrera", "verde"),
+    ("ACOPLANDO", "ok", "verde", "carrera", "amarilla"),        # con reintentos
+    ("NAVEGANDO", "estop", "verde", "carrera", "roja"),
+    ("NAVEGANDO", "ok", "roja", "roja", "roja"),
+    ("FIN", "ok", "verde", "carrera", "cuadros"),
+])
+def test_bandera_del_tablero(p, estado, vigilante, bandera, fase, esperada):
+    p.desde_ros("/granprix/estado", json.dumps({"tanda": "T", "fase": fase, "equipos": [5]}), 0.0)
+    p.desde_ros("/granprix/bandera", bandera, 0.0)
+    p.vigilante(vigilante)
+    p.estado_piloto(json.dumps({"estado": estado, "dock": 2, "reintentos": 1}), 1.0)
+    assert p.tablero(1.1)["bandera_tablero"] == esperada
+
+
+def test_iniciar_solo_con_turno_y_en_espera(p):
+    p.desde_ros("/granprix/estado", json.dumps({"tanda": "T", "fase": "carrera", "equipos": [5]}), 0.0)
+    p.estado_piloto(json.dumps({"estado": "ESPERA"}), 0.0)
+    assert not p.tablero(0.1)["puede_iniciar"]
+    p.desde_ros("/granprix/turno", json.dumps({"autorizado": True, "tanda": "T"}), 0.0)
+    assert p.tablero(0.1)["puede_iniciar"]
+
+
+def test_reiniciar_vuelta_es_orden_e_intervencion(p):
+    ros, mqtt = p.comando("reiniciar_vuelta", 5.0)
+    assert ros == [("/granprix/orden", json.dumps({"cmd": "reiniciar_vuelta"}))]
+    assert json.loads(mqtt[0][1])["subtipo"] == "web"
+    b = p.tablero(5.1)["bitacora"]
+    assert b[0]["origen"] == "web" and b[0]["texto"] == "reiniciar_vuelta"
+
+
+def test_salud_bateria_velocidad_y_latencia(p):
+    for k in range(20):
+        p.odometria(0.1, 0.0, 10.0 + k * 0.05)
+        p.tag(9.95 + k * 0.05, 10.0 + k * 0.05)
+    p.bateria(73)
+    t = p.tablero(11.0)
+    assert t["bateria"] == 7.3 and t["v_w"] == (0.1, 0.0)
+    assert t["salud"]["odom_hz"] == 10.0 and t["salud"]["latencia_ms"] == 50

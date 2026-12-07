@@ -1,139 +1,471 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pits eq05</title>
-<!-- Tablero del equipo (sección 8 del reto): Control, Cronometraje, Estaciones, Carrito, Banderas,
-     Intervenciones. Lo sirve puente_web: GET /api/estado a 4 Hz y POST /api/comando.
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Pits · eq05</title>
+<!-- Tablero de pits del equipo 05 (sección 8 del reto): Control, Cronometraje, Estaciones, Carrito,
+     Banderas, Intervenciones; además mapa del circuito y salud del sistema.
+     Lo sirve puente_web en :8080 (GET /api/estado, /api/camara.jpg; POST /api/comando).
      Sin dependencias externas: el carrito no tiene internet en la pista. -->
 <style>
-  :root { color-scheme: light dark; --ok:#2e7d32; --mal:#c62828; --aviso:#ef6c00; --borde:#8884; }
+  :root {
+    color-scheme: dark;
+    --fondo: #0b1018; --panel: #131b27; --panel2: #1a2433; --borde: #283548;
+    --texto: #e8eef8; --tenue: #93a3ba;
+    --verde: #22c55e; --amarillo: #eab308; --rojo: #ef4444; --morado: #a855f7; --azul: #60a5fa;
+    --radio: 12px; --sep: 14px;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  }
   * { box-sizing: border-box; }
-  body { font: 15px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; }
-  header { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-  h1 { font-size: 20px; margin: 0; }
-  .camara { grid-column: 1 / -1; }
-  .camara img { display: block; width: 100%; max-width: 854px; aspect-ratio: 16 / 9; object-fit: contain;
-                background: #111; border-radius: 6px; }
-  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-  section { border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; }
-  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 8px; opacity: .7; }
-  .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 600; color: #fff; background: #777; }
-  .ok { background: var(--ok); } .mal { background: var(--mal); } .aviso { background: var(--aviso); }
-  button { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--borde); cursor: pointer; }
-  #estop { background: var(--mal); color: #fff; font-weight: 700; font-size: 18px; padding: 12px 24px; border: 0; }
-  .botones { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  td, th { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--borde); }
-  .grande { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  #aviso { font-weight: 600; }
-  small { opacity: .7; }
-</style></head>
+  html { background: var(--fondo); }
+  body { margin: 0; color: var(--texto); font: 0.95rem/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* ---------- cabecera fija: lo que se mira de lejos ---------- */
+  header {
+    position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--fondo) 92%, transparent);
+    backdrop-filter: blur(6px); border-bottom: 1px solid var(--borde);
+    display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)) auto; gap: var(--sep);
+    align-items: center; padding: 10px 18px;
+  }
+  .marca { font-weight: 800; letter-spacing: .04em; font-size: 1rem; margin: 0; }
+  .marca small { display: block; color: var(--tenue); font-weight: 500; letter-spacing: 0; }
+  .kpi { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 6px 12px; min-width: 0; }
+  .kpi span { display: block; font-size: 11px; color: var(--tenue); text-transform: uppercase; letter-spacing: .08em; }
+  .kpi b { font-size: clamp(1.25rem, 0.9rem + 1.2vw, 1.9rem); line-height: 1.1; }
+  .bandera { display: flex; align-items: center; gap: 10px; }
+  .bandera i { width: 34px; height: 24px; border-radius: 4px; flex: none; border: 1px solid #0006; }
+  .b-verde i { background: var(--verde); } .b-amarilla i { background: var(--amarillo); }
+  .b-roja i { background: var(--rojo); animation: latido 1s infinite; } .b-gris i { background: #556; }
+  .b-cuadros i { background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 12px 12px; }
+  @keyframes latido { 50% { opacity: .35; } }
+  #estop {
+    font: 800 20px/1 system-ui, sans-serif; letter-spacing: .06em; color: #fff; background: var(--rojo);
+    border: 3px solid #ffb4b4; border-radius: 12px; padding: 16px 22px; cursor: pointer;
+    box-shadow: 0 0 0 4px #ef444433;
+  }
+  #estop:hover { filter: brightness(1.1); } #estop:active { transform: translateY(1px); }
+
+  /* ---------- rejilla de bloques ---------- */
+  main { display: grid; gap: var(--sep); padding: var(--sep) 18px 24px;
+         grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  section { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px 16px; min-width: 0;
+            content-visibility: auto; contain-intrinsic-size: auto 420px auto 320px; }
+  @supports not (content-visibility: auto) { section { contain: layout style paint; } }
+  .ancho { grid-column: 1 / -1; }
+  .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c3 { grid-column: span 3; } .c6 { grid-column: span 6; }
+  @media (max-width: 1100px) { .c3, .c4, .c5, .c6, .c7, .c8 { grid-column: span 12; } }
+  @media (max-width: 760px) {
+    main > section { grid-column: span 12; }
+    header { grid-template-columns: 1fr 1fr; }
+    header .marca, #estop { grid-column: span 2; }
+  }
+  h2 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--tenue);
+       display: flex; align-items: center; gap: 8px; }
+  h2 .chip { margin-left: auto; }
+  .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+          background: #33415580; color: var(--texto); letter-spacing: .02em; text-transform: none; }
+  .ok { background: #16a34a33; color: #86efac; } .mal { background: #dc262633; color: #fca5a5; }
+  .aviso { background: #ca8a0433; color: #fde68a; } .info { background: #2563eb33; color: #bfdbfe; }
+
+  .tabla { overflow: auto; max-block-size: min(320px, 60dvh); container-type: inline-size; border-radius: 8px; }
+  .tabla:focus-visible { outline-offset: -3px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  thead { position: sticky; inset-block-start: 0; z-index: 1; background: var(--panel); }
+  tbody th { font-weight: 700; color: var(--texto); font-size: inherit; text-transform: none; letter-spacing: 0; }
+  @container (width < 520px) {
+    table, thead, tbody, tr, th, td { display: block; }
+    thead { display: none; }
+    tr { border: 1px solid var(--borde); border-radius: 8px; margin-block-end: 8px; padding: 4px 0; }
+    td, tbody th { border: 0; display: flex; justify-content: space-between; gap: 12px; text-align: right; }
+    td::before { content: attr(data-l); color: var(--tenue); text-align: left; }
+  }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--borde); }
+  th { font-size: 11px; color: var(--tenue); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  td.num, th.num { text-align: right; }
+  .vacio { color: var(--tenue); font-style: italic; }
+
+  /* ---------- carrito ---------- */
+  .video { position: relative; aspect-ratio: 16 / 9; background: #05080d; border-radius: 10px; overflow: hidden; }
+  .video img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .video .sin { position: absolute; inset: 0; display: grid; place-items: center; color: var(--tenue); }
+  .video .sin[hidden] { display: none; }
+  .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+  .dato { background: var(--panel2); border-radius: 8px; padding: 6px 10px; }
+  .dato span { display: block; font-size: 11px; color: var(--tenue); }
+  .dato b { font-size: 17px; white-space: nowrap; }
+
+  /* ---------- control ---------- */
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  button.acc { font: 600 15px system-ui, sans-serif; color: var(--texto); background: var(--panel2);
+               border: 1px solid var(--borde); border-radius: 9px; padding: 10px 14px; cursor: pointer; }
+  button.acc:hover:not(:disabled) { border-color: var(--azul); }
+  button.acc:disabled { opacity: .4; cursor: not-allowed; }
+  button.primario { background: #15803d; border-color: #22c55e; font-size: 17px; padding: 12px 22px; }
+  select { font: inherit; color: var(--texto); background: var(--panel2); border: 1px solid var(--borde); border-radius: 9px; padding: 9px 10px; }
+  .nota { font-size: 12px; color: var(--tenue); margin: 6px 0 0; }
+  :focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+
+  /* ---------- cronometraje ---------- */
+  .tiempos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .s-morado { color: var(--morado); font-weight: 700; } .s-verde { color: var(--verde); font-weight: 700; }
+  .s-morado::after { content: " ★"; } .s-verde::after { content: " ▲"; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .falla { margin: 8px 0 0; color: #fca5a5; font-size: 0.85rem; }
+  .l-morado { background: var(--morado); } .l-verde { background: var(--verde); } .l-amarillo { background: var(--amarillo); }
+  .etiqueta { align-self: center; margin: 0; }
+  .peligro { background: #b45309; border-color: #f59e0b; }
+  .d-titulo { margin-top: 0; }
+  .d-texto { font-size: 0.9rem; }
+  .s-amarillo { color: var(--amarillo); }
+  .leyenda { display: flex; gap: 14px; font-size: 12px; color: var(--tenue); margin-top: 8px; flex-wrap: wrap; }
+  .leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+  /* ---------- estaciones ---------- */
+  .estaciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .est { background: var(--panel2); border: 1px solid var(--borde); border-radius: 10px; padding: 10px; }
+  .est.activa { border-color: var(--azul); box-shadow: inset 0 0 0 1px var(--azul); }
+  .est h3 { margin: 0 0 6px; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
+  .est p { margin: 2px 0; font-size: 13px; color: var(--tenue); }
+  .est p b { color: var(--texto); }
+
+  /* ---------- intervenciones ---------- */
+  .contador { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .contador b { font-size: 46px; line-height: 1; }
+  .bitacora { font-size: 0.82rem; }
+  .bitacora td:first-child { color: var(--tenue); white-space: nowrap; }
+
+  /* ---------- mapa y salud ---------- */
+  svg.mapa { width: 100%; max-height: 330px; display: block; margin: 0 auto; background: var(--panel2); border-radius: 10px; }
+  .salud { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+  .salud div { display: flex; justify-content: space-between; gap: 8px; background: var(--panel2); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  .salud div span { color: var(--tenue); }
+
+  /* ---------- cuenta regresiva y confirmación ---------- */
+  dialog { border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); color: var(--texto); padding: 22px 26px; max-width: 420px; }
+  dialog::backdrop { background: #000a; }
+  #cuenta { text-align: center; }
+  #cuenta b { display: block; font-size: 120px; line-height: 1; margin: 8px 0 14px; }
+  .fila-botones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  @media (prefers-reduced-motion: reduce) { .b-roja i { animation: none; } }
+</style>
+</head>
 <body>
 <header>
-  <h1>Pits eq05</h1>
-  <span id="enlace" class="chip">…</span>
-  <button id="estop" data-cmd="estop">E-STOP</button>
-  <span id="aviso"></span>
+  <div><h1 class="marca">PITS · EQ05</h1><small class="nota" id="tanda">sin tanda</small></div>
+  <div class="kpi bandera b-gris" id="bandera_kpi"><i aria-hidden="true"></i><div><span>Bandera</span><b id="bandera">—</b></div></div>
+  <div class="kpi"><span>Cronómetro</span><b class="num" id="reloj">—</b></div>
+  <div class="kpi"><span>Vuelta</span><b class="num" id="vuelta">—</b></div>
+  <div class="kpi"><span>Intervenciones</span><b class="num" id="n_interv">0</b></div>
+  <button id="estop" type="button" data-cmd="estop" aria-label="E-STOP: detener el carrito">E-STOP</button>
 </header>
-<div class="grid">
-  <section class="camara"><h2>Cámara <span class="chip" id="video_estado">—</span></h2>
-    <img id="video" alt="Sin video: ¿corre vision_tag con publicar_video?">
+
+<main>
+  <section class="c7" aria-labelledby="h-carrito">
+    <h2 id="h-carrito">Carrito <span class="chip" id="video_estado">—</span></h2>
+    <div class="video"><img id="video" alt="Video en vivo del carrito" width="854" height="480"><div class="sin" id="sin_video">Sin video: ¿corre vision_tag con publicar_video?</div></div>
+    <div class="datos">
+      <div class="dato"><span>Estado</span><b id="c_estado">—</b></div>
+      <div class="dato"><span>Pieza a bordo</span><b id="c_pieza">—</b></div>
+      <div class="dato"><span>v (m/s) · ω (rad/s)</span><b class="num" id="c_vw">—</b></div>
+      <div class="dato"><span>Escala dist. · giro</span><b class="num" id="c_escalas">—</b></div>
+      <div class="dato"><span>Batería</span><b class="num" id="c_bateria">—</b></div>
+      <div class="dato"><span>Latencia tag</span><b class="num" id="c_latencia">—</b></div>
+    </div>
+    <p class="falla" id="c_falla" hidden></p>
   </section>
-  <section><h2>Control</h2>
+
+  <section class="c5" aria-labelledby="h-control">
+    <h2 id="h-control">Control <span class="chip" id="enlace">—</span></h2>
     <div class="botones">
-      <button data-cmd="iniciar">Iniciar</button>
-      <button data-cmd="reanudar">Reanudar</button>
-      <button data-cmd="reset_carrito">Reset carrito</button>
+      <button class="acc primario" type="button" id="iniciar" disabled>▶ Iniciar carrera</button>
     </div>
     <div class="botones">
+      <button class="acc" type="button" data-confirmar="reset_carrito">Reset carrito</button>
+      <button class="acc" type="button" data-confirmar="reiniciar_vuelta">Reiniciar vuelta</button>
+      <button class="acc" type="button" data-confirmar="reanudar">Reanudar</button>
+    </div>
+    <div class="botones">
+      <label class="nota etiqueta" for="subtipo">Declarar toque:</label>
       <select id="subtipo">
         <option value="fisica">física</option><option value="teleoperacion">teleoperación</option>
         <option value="software">software</option><option value="web">web</option>
       </select>
-      <button id="declarar">Declarar intervención</button>
+      <button class="acc" type="button" id="declarar">Declarar intervención</button>
     </div>
-    <small>Toda acción salvo Iniciar cuenta como intervención declarada. Si el juez ve una que no
-      declaramos, vale 1 + 3.</small>
+    <p class="nota" id="motivo_iniciar">Iniciar se habilita solo con el turno de Race Control.</p>
+    <p class="nota">Toda acción salvo Iniciar cuenta como intervención. Una no declarada que vea el juez vale 1 + 3.</p>
+    <p class="nota" id="aviso" role="status" aria-live="polite"></p>
   </section>
 
-  <section><h2>Cronometraje</h2>
-    <div><span id="tanda">—</span> · fase <b id="fase">—</b> · <span id="turno">—</span></div>
-    <div class="grande" id="reloj">—</div>
-    <table><thead><tr><th>Vuelta</th><th>Tiempo</th></tr></thead><tbody id="vueltas"></tbody></table>
+  <section class="c7" aria-labelledby="h-crono">
+    <h2 id="h-crono">Cronometraje</h2>
+    <div class="tiempos">
+      <div class="dato"><span>Última vuelta</span><b class="num" id="t_ultima">—</b></div>
+      <div class="dato"><span>Mejor vuelta</span><b class="num" id="t_mejor">—</b></div>
+      <div class="dato"><span>Delta</span><b class="num" id="t_delta">—</b></div>
+    </div>
+    <div class="tabla" tabindex="0" role="region" aria-labelledby="h-crono">
+      <table>
+        <thead><tr><th scope="col">V</th><th scope="col" class="num">S1 E1→E2</th><th scope="col" class="num">S2 E2→E3</th><th scope="col" class="num">S3 E3→E4</th><th scope="col" class="num">S4 E4→E1</th><th scope="col" class="num">Vuelta</th></tr></thead>
+        <tbody id="sectores"></tbody>
+      </table>
+    </div>
+    <div class="leyenda"><span><i class="l-morado"></i>★ mejor de la tanda</span><span><i class="l-verde"></i>▲ mejor personal</span><span><i class="l-amarillo"></i>más lento</span></div>
   </section>
 
-  <section><h2>Estaciones</h2>
-    <table><thead><tr><th>E</th><th>Estado</th><th>Último resultado</th></tr></thead><tbody id="estaciones"></tbody></table>
+  <section class="c5" aria-labelledby="h-mapa">
+    <h2 id="h-mapa">Circuito <span class="chip" id="objetivo">—</span></h2>
+    <svg class="mapa" viewBox="-0.05 -0.05 2.9 2.9" role="img" aria-label="Mapa del circuito con la pose estimada del carrito">
+      <g transform="translate(0 2.8) scale(1 -1)">
+        <rect x="0" y="0" width="2.8" height="2.8" fill="none" stroke="#283548" stroke-width="0.015"/>
+        <rect x="0.4" y="0.4" width="2" height="2" fill="none" stroke="#3b4b63" stroke-width="0.02" stroke-dasharray="0.06 0.04"/>
+        <g id="docks"></g>
+        <polyline id="rastro" fill="none" stroke="#60a5fa" stroke-opacity=".55" stroke-width="0.015"/>
+        <g id="carro" visibility="hidden">
+          <polygon points="0.11,0 -0.07,0.06 -0.07,-0.06" fill="#60a5fa" stroke="#e8eef8" stroke-width="0.008"/>
+        </g>
+      </g>
+      <g id="etiquetas" font-size="0.09" fill="#93a3ba" font-family="system-ui"></g>
+    </svg>
+    <p class="nota" id="pose">Pose estimada: —</p>
   </section>
 
-  <section><h2>Carrito</h2>
-    <table id="carrito"></table>
+  <section class="c8" aria-labelledby="h-est">
+    <h2 id="h-est">Estaciones</h2>
+    <div class="estaciones" id="estaciones"></div>
   </section>
 
-  <section><h2>Banderas</h2>
-    <span id="bandera" class="chip">—</span>
+  <section class="c4" aria-labelledby="h-int">
+    <h2 id="h-int">Intervenciones</h2>
+    <div class="contador"><b class="num" id="n_interv2">0</b><span class="nota">declaradas desde el tablero</span></div>
+    <div class="tabla bitacora" tabindex="0" role="region" aria-label="Bitácora de intervenciones y eventos">
+      <table><thead><tr><th scope="col">Hora</th><th scope="col">Tipo</th><th scope="col">Origen</th><th scope="col">Detalle</th></tr></thead><tbody id="bitacora"></tbody></table>
+    </div>
   </section>
 
-  <section><h2>Intervenciones</h2>
-    <table><thead><tr><th>Hora</th><th>Acción</th><th>Subtipo</th></tr></thead><tbody id="intervenciones"></tbody></table>
-    <small id="mensajes"></small>
+  <section class="ancho" aria-labelledby="h-salud">
+    <h2 id="h-salud">Salud del sistema <span class="chip" id="salud_chip">—</span></h2>
+    <div class="salud" id="salud"></div>
   </section>
-</div>
+</main>
+
+<dialog id="dlg_cuenta" aria-labelledby="cuenta_t">
+  <div id="cuenta"><span id="cuenta_t">La carrera empieza en</span><b class="num" id="cuenta_n">3</b>
+    <button class="acc" type="button" id="cuenta_cancelar">Cancelar</button></div>
+</dialog>
+
+<dialog id="dlg_confirmar" aria-labelledby="confirmar_t" closedby="any">
+  <h2 id="confirmar_t" class="d-titulo">¿Confirmar?</h2>
+  <p id="confirmar_p" class="nota d-texto"></p>
+  <form method="dialog" class="fila-botones">
+    <button class="acc" value="no">Cancelar</button>
+    <button class="acc primario peligro" value="si">Sí, cuenta como intervención</button>
+  </form>
+</dialog>
+
 <script>
 const $ = id => document.getElementById(id);
-const hora = ts => new Date(ts * 1000).toLocaleTimeString();
 const esc = s => String(s).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
-const fila = celdas => '<tr>' + celdas.map(c => `<td>${c == null ? '—' : esc(c)}</td>`).join('') + '</tr>';
-const chip = (el, texto, clase) => { el.textContent = texto; el.className = 'chip ' + (clase || ''); };
+const hora = ts => ts ? new Date(ts * 1000).toLocaleTimeString('es-PE', { hour12: false }) : '—';
+const fmt = (x, d = 1, u = '') => x == null || Number.isNaN(x) ? '—' : `${Number(x).toFixed(d)}${u}`;
+const mmss = s => s == null ? '—' : `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+const chip = (el, texto, clase = '') => { el.textContent = texto; el.className = 'chip ' + clase; };
+const DOCKS = { 1: [0.4, 0.4], 2: [2.4, 0.4], 3: [2.4, 2.4], 4: [0.4, 2.4] };
 let token = localStorage.getItem('token_eq05') || '';
+let ultimo = null;
 
+// ---------------------------------------------------------------- órdenes
 async function comando(cmd, subtipo) {
-  const r = await fetch('/api/comando', { method: 'POST', headers: { 'X-Token': token },
+  const r = await fetch('/api/comando', { method: 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/json' },
                                           body: JSON.stringify({ cmd, subtipo }) });
   if (r.status === 403) {
     token = prompt('Token del tablero') || '';
     localStorage.setItem('token_eq05', token);
     return comando(cmd, subtipo);
   }
-  $('aviso').textContent = r.ok ? `${cmd} enviado` : `error: ${(await r.json()).error}`;
+  $('aviso').textContent = r.ok ? `${cmd} enviado ${new Date().toLocaleTimeString('es-PE', { hour12: false })}`
+                                : `error: ${(await r.json()).error}`;
 }
-document.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => comando(b.dataset.cmd));
-$('declarar').onclick = () => comando('declarar', $('subtipo').value);
+// E-STOP: un clic, sin confirmación
+$('estop').addEventListener('click', () => comando('estop'));
+
+const TEXTOS = {
+  reset_carrito: 'El carrito sale de FALLA y vuelve a acoplar en la estación actual.',
+  reiniciar_vuelta: 'Se descarta la vuelta en curso; la misma vuelta vuelve a empezar en E1.',
+  reanudar: 'Libera el E-STOP o el enlace perdido. El carrito sigue donde estaba.',
+};
+let pendiente = null;
+const dlgConfirmar = $('dlg_confirmar');
+dlgConfirmar.addEventListener('close', () => { if (dlgConfirmar.returnValue === 'si' && pendiente) comando(pendiente); pendiente = null; });
+document.querySelectorAll('[data-confirmar]').forEach(b => b.addEventListener('click', () => {
+  pendiente = b.dataset.confirmar;
+  $('confirmar_t').textContent = `¿${b.textContent}?`;
+  $('confirmar_p').textContent = TEXTOS[pendiente] + ' Cuenta como intervención web.';
+  dlgConfirmar.returnValue = '';
+  dlgConfirmar.showModal();
+}));
+$('declarar').addEventListener('click', () => comando('declarar', $('subtipo').value));
+
+// Iniciar con cuenta regresiva 3-2-1 (regla del reto); se puede cancelar
+let cuenta = null;
+$('iniciar').addEventListener('click', () => {
+  const dlg = $('dlg_cuenta'); let n = 3;
+  $('cuenta_n').textContent = n; dlg.showModal();
+  cuenta = setInterval(() => {
+    n -= 1;
+    if (n > 0) { $('cuenta_n').textContent = n; return; }
+    clearInterval(cuenta); cuenta = null; dlg.close();
+    comando('iniciar');
+  }, 1000);
+});
+$('cuenta_cancelar').addEventListener('click', () => { clearInterval(cuenta); cuenta = null; $('dlg_cuenta').close(); $('aviso').textContent = 'inicio cancelado'; });
+$('dlg_cuenta').addEventListener('cancel', () => { clearInterval(cuenta); cuenta = null; });
+
+// ---------------------------------------------------------------- mapa
+const NS = 'http://www.w3.org/2000/svg';
+const docksG = $('docks'), etiquetas = $('etiquetas');
+for (const [n, [x, y]] of Object.entries(DOCKS)) {
+  const c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 0.09); c.id = 'dock' + n;
+  c.setAttribute('fill', '#1a2433'); c.setAttribute('stroke', '#93a3ba'); c.setAttribute('stroke-width', 0.012);
+  docksG.append(c);
+  const t = document.createElementNS(NS, 'text');
+  t.setAttribute('x', x); t.setAttribute('y', 2.8 - y + 0.03); t.setAttribute('text-anchor', 'middle'); t.textContent = 'E' + n;
+  etiquetas.append(t);
+}
+const rastro = [];
+function pintarMapa(c) {
+  const p = c && c.pose;
+  for (const n of [1, 2, 3, 4]) {
+    const d = $('dock' + n), act = c && c.dock === n;
+    d.setAttribute('fill', act ? '#1d4ed8' : '#1a2433'); d.setAttribute('stroke', act ? '#bfdbfe' : '#93a3ba');
+  }
+  if (!p) { $('carro').setAttribute('visibility', 'hidden'); $('pose').textContent = 'Pose estimada: —'; return; }
+  const [x, y, th] = p;
+  $('carro').setAttribute('visibility', 'visible');
+  $('carro').setAttribute('transform', `translate(${x} ${y}) rotate(${th * 180 / Math.PI})`);
+  const u = rastro[rastro.length - 1];
+  if (!u || Math.hypot(u[0] - x, u[1] - y) > 0.01) { rastro.push([x, y]); if (rastro.length > 600) rastro.shift(); }
+  $('rastro').setAttribute('points', rastro.map(q => q.join(',')).join(' '));
+  $('pose').textContent = `Pose estimada (map): x ${x.toFixed(3)} m · y ${y.toFixed(3)} m · θ ${(th * 180 / Math.PI).toFixed(1)}°`;
+}
+
+// ---------------------------------------------------------------- pintar
+const NOMBRE_BANDERA = { verde: 'VERDE', amarilla: 'AMARILLA', roja: 'ROJA', cuadros: 'FIN', gris: 'EN ESPERA' };
+const CLASE_EST = { libre: '', acoplando: 'info', intercambiando: 'ok', reintento: 'aviso', falla: 'mal',
+                    ocupada: 'aviso', offline: 'mal', 'en cola': 'aviso' };
 
 function pintar(e) {
-  chip($('enlace'), e.enlace ? 'broker OK' : (e.conectado ? 'broker lento' : 'SIN BROKER'), e.enlace ? 'ok' : 'mal');
-  $('tanda').textContent = e.tanda ? `tanda ${e.tanda}` + (e.en_tanda ? '' : ' (no estamos)') : 'sin tanda';
-  $('fase').textContent = e.fase ?? '—';
-  $('turno').textContent = e.autorizado ? 'autorizado' : 'sin turno';
-  $('reloj').textContent = e.t_carrera != null ? `${Math.floor(e.t_carrera / 60)}:${String(Math.floor(e.t_carrera % 60)).padStart(2, '0')}` : '—';
-  $('vueltas').innerHTML = e.vueltas.map(v => fila([v.numero, (v.t_fin - v.t_inicio).toFixed(1) + ' s'])).join('');
-  const res = {};
-  e.resultados.forEach(r => res[r.n] = r);
-  $('estaciones').innerHTML = [1, 2, 3, 4].map(n => {
-    const r = res[n];
-    const txt = r ? `${r.ok ? 'ok' : 'rechazo'} ${hora(r.ts)}` + (r.t_cambio ? ` (${r.t_cambio.toFixed(1)} s)` : '') : null;
-    return fila([`E${n}`, e.estaciones[n], txt]);
-  }).join('');
+  ultimo = e;
   const c = e.carrito;
-  $('carrito').innerHTML = c ? [
-    ['Estado', c.estado + (c.falla ? ` — ${c.falla}` : '')], ['Modo', c.modo], ['Vuelta · dock', `${c.vuelta} · E${c.dock}`],
-    ['Pieza', c.pieza], ['Pose (map)', c.pose ? `${c.pose[0].toFixed(3)}, ${c.pose[1].toFixed(3)}, ${(c.pose[2] * 180 / Math.PI).toFixed(1)}°` : null],
-    ['Escalas cd · ca', `${c.cd} · ${c.ca}`], ['Reintentos', c.reintentos],
-  ].map(fila).join('') : fila(['El piloto no responde']);
-  chip($('bandera'), e.bandera.toUpperCase(), e.bandera === 'roja' ? 'mal' : 'ok');
-  $('intervenciones').innerHTML = e.intervenciones.slice().reverse().map(i => fila([hora(i.ts), i.cmd, i.subtipo])).join('');
-  $('mensajes').textContent = `mensajes del broker: ${e.mensajes.recibidos}, inválidos: ${e.mensajes.invalidos}`;
+  $('tanda').textContent = e.tanda ? `tanda ${e.tanda}${e.en_tanda ? '' : ' (no estamos)'} · fase ${e.fase ?? '—'}` : 'sin tanda';
+  const b = e.bandera_tablero || 'gris';
+  $('bandera_kpi').className = `kpi bandera b-${b}`; $('bandera').textContent = NOMBRE_BANDERA[b] || b;
+  $('reloj').textContent = mmss(e.t_carrera);
+  $('vuelta').textContent = c ? `${Math.min(c.vuelta, c.vueltas_meta ?? 4)}/${c.vueltas_meta ?? 4}` : '—';
+  const n = e.intervenciones.length; $('n_interv').textContent = n; $('n_interv2').textContent = n;
+
+  if (e.modo === 'banco') chip($('enlace'), 'banco · sin MQTT', 'info');
+  else if (e.modo === 'demo') chip($('enlace'), 'DEMO simulada', 'info');
+  else chip($('enlace'), e.enlace ? 'broker OK' : (e.conectado ? 'broker lento' : 'sin broker'), e.enlace ? 'ok' : 'mal');
+  $('iniciar').disabled = !e.puede_iniciar || cuenta !== null;
+  $('motivo_iniciar').textContent = e.puede_iniciar ? 'Listo: turno de Race Control recibido.'
+    : !e.autorizado ? 'Iniciar: falta el turno de Race Control.'
+    : e.fase !== 'carrera' ? `Iniciar: la fase es «${e.fase ?? '—'}», no carrera.`
+    : !c ? 'Iniciar: el piloto no responde.' : `Iniciar: el carrito está en ${c.estado}.`;
+
+  // carrito
+  $('c_estado').textContent = c ? c.estado + (c.falla ? ' ⚠' : '') : 'piloto sin datos';
+  $('c_falla').hidden = !(c && c.falla);
+  $('c_falla').textContent = c && c.falla ? `Falla: ${c.falla}` : '';
+  $('c_pieza').textContent = c ? (c.pieza ?? 'vacío') : '—';
+  $('c_vw').textContent = e.v_w ? `${fmt(e.v_w[0], 2)} · ${fmt(e.v_w[1], 2)}` : '—';
+  $('c_escalas').textContent = c ? `${fmt(c.cd, 3)} · ${fmt(c.ca, 3)}` : '—';
+  $('c_bateria').textContent = e.bateria != null ? `${fmt(e.bateria, 1)} V` : '—';
+  $('c_latencia').textContent = e.salud.latencia_ms != null ? `${e.salud.latencia_ms} ms` : '—';
+
+  // cronometraje
+  const cr = e.cronometro;
+  $('t_ultima').textContent = cr.ultima != null ? `${fmt(cr.ultima, 1)} s` : '—';
+  $('t_mejor').textContent = cr.mejor != null ? `${fmt(cr.mejor, 1)} s` : '—';
+  $('t_delta').textContent = cr.delta != null ? `${cr.delta > 0 ? '+' : ''}${fmt(cr.delta, 1)} s` : '—';
+  $('t_delta').className = 'num ' + (cr.delta > 0 ? 's-amarillo' : cr.delta != null ? 's-verde' : '');
+  const filas = e.sectores.map(f => {
+    const cel = [1, 2, 3, 4].map(k => { const s = f.s[k];
+      return s ? `<td class="num s-${s.color}" data-l="S${k}">${fmt(s.t, 1)}<span class="sr"> (${s.color === 'morado' ? 'mejor de la tanda' : s.color === 'verde' ? 'mejor personal' : 'más lento'})</span></td>`
+               : `<td class="num vacio" data-l="S${k}">—</td>`; });
+    const tv = cr.tiempos[f.vuelta - 1];
+    return `<tr><th scope="row">Vuelta ${f.vuelta}</th>${cel.join('')}<td class="num" data-l="Vuelta">${tv != null ? fmt(tv, 1) : '—'}</td></tr>`;
+  });
+  $('sectores').innerHTML = filas.join('') || '<tr><td colspan="6" class="vacio">Aún no hay sectores completos.</td></tr>';
+
+  // estaciones
+  $('estaciones').innerHTML = [1, 2, 3, 4].map(k => {
+    const s = e.estaciones_tablero[k], p = s.pit, act = c && c.dock === k;
+    const pos = p && p.e_pos_antes != null ? `${fmt(p.e_pos_antes * 100, 1)} → <b>${fmt(p.e_pos_despues * 100, 1)} cm</b>` : '—';
+    const ang = p && p.e_ang_antes != null ? `${fmt(Math.abs(p.e_ang_antes), 1)} → <b>${fmt(Math.abs(p.e_ang_despues), 1)}°</b>` : '—';
+    return `<div class="est${act ? ' activa' : ''}"><h3>E${k} <span class="chip ${CLASE_EST[s.estado] ?? ''}">${esc(s.estado)}</span></h3>
+      <p>Pit: <b class="num">${p && p.t_pit != null ? fmt(p.t_pit, 1) + ' s' : '—'}</b>${p && p.reintentos ? ` · ${p.reintentos} reint.` : ''}</p>
+      <p>Posición: <span class="num">${pos}</span></p>
+      <p>Ángulo: <span class="num">${ang}</span></p>
+      <p>Race Control: <b>${esc(s.rc ?? '—')}</b></p></div>`;
+  }).join('');
+  $('objetivo').textContent = c ? `→ E${c.dock}` : '—';
+
+  // bitácora
+  $('bitacora').innerHTML = e.bitacora.map(f =>
+    `<tr><td class="num" data-l="Hora">${hora(f.ts)}</td><td data-l="Tipo">${esc(f.tipo)}</td><td data-l="Origen"><span class="chip ${f.origen === 'web' ? 'aviso' : ''}">${esc(f.origen)}</span></td><td data-l="Detalle">${esc(f.texto)}</td></tr>`
+  ).join('') || '<tr><td colspan="4" class="vacio">Sin eventos todavía.</td></tr>';
+
+  // salud
+  const s = e.salud, v = s.vision || {};
+  const ind = (nombre, valor, bien) => `<div><span>${nombre}</span><b class="num ${bien === false ? 's-amarillo' : ''}">${valor}</b></div>`;
+  const desc = c && c.tags_descartados ? c.tags_descartados.vieja + c.tags_descartados.sin_odom : null;
+  $('salud').innerHTML = [
+    ind('Odometría', `${fmt(s.odom_hz, 0)} Hz`, s.odom_hz >= 8),
+    ind('IMU', `${fmt(s.imu_hz, 0)} Hz`, s.imu_hz >= 10),
+    ind('Tag (lecturas)', `${fmt(s.tag_hz, 0)} Hz`),
+    ind('Video', `${fmt(s.video_hz, 0)} fps`),
+    ind('Cámara', v.fps != null ? `${fmt(v.fps, 0)} fps` : '—', v.fps == null ? undefined : v.fps >= 10),
+    ind('Visión (proceso)', v.ms != null ? `${fmt(v.ms, 0)} ms` : '—'),
+    ind('Latencia tag', s.latencia_ms != null ? `${s.latencia_ms} ms` : '—', s.latencia_ms == null ? undefined : s.latencia_ms < 300),
+    ind('Lecturas descartadas', desc ?? '—'),
+    ind('Vigilante', esc(s.vigilante), s.vigilante === 'ok' || s.vigilante === '—'),
+    ind('Permiso (tanda)', c ? (c.permiso ? 'sí' : 'no') : '—'),
+    ind('IMU rumbo', c && c.imu ? esc(c.imu) : '—', c && c.imu ? c.imu === 'ok' : undefined),
+    ind('Mensajes broker', `${e.mensajes.recibidos} · ${e.mensajes.invalidos} inválidos`, e.mensajes.invalidos === 0),
+  ].join('');
+  const sano = s.piloto && (s.vigilante === 'ok' || s.vigilante === '—') && s.odom_hz >= 8;
+  chip($('salud_chip'), s.piloto ? (sano ? 'todo en orden' : 'revisar') : 'piloto sin datos', s.piloto ? (sano ? 'ok' : 'aviso') : 'mal');
+
+  pintarMapa(c);
 }
 
-// video: un cuadro tras otro; si no hay, reintenta cada segundo
+// ---------------------------------------------------------------- video y sondeo
 const video = $('video');
 const siguiente = espera => setTimeout(() => { video.src = '/api/camara.jpg?t=' + Date.now(); }, espera);
-video.onload = () => { chip($('video_estado'), 'en vivo', 'ok'); siguiente(66); };
-video.onerror = () => { chip($('video_estado'), 'SIN VIDEO', 'mal'); siguiente(1000); };
+video.onload = () => { chip($('video_estado'), 'video en vivo', 'ok'); $('sin_video').hidden = true; siguiente(66); };
+video.onerror = () => { chip($('video_estado'), 'sin video', 'mal'); $('sin_video').hidden = false; siguiente(1000); };
 siguiente(0);
 
-setInterval(async () => {
-  try { pintar(await (await fetch('/api/estado')).json()); }
-  catch (err) { chip($('enlace'), 'SIN CARRITO', 'mal'); }
-}, 250);
+let pidiendo = false;
+async function sondear() {
+  if (pidiendo) return;
+  pidiendo = true;
+  try {
+    const r = await fetch('/api/estado', { cache: 'no-store', signal: AbortSignal.timeout(1500) });
+    pintar(await r.json());
+  } catch (err) {
+    chip($('enlace'), 'sin carrito', 'mal');
+    $('motivo_iniciar').textContent = 'No responde el tablero del carrito.';
+    $('iniciar').disabled = true;
+  } finally { pidiendo = false; }
+}
+setInterval(sondear, 250);   // 4 Hz (el reto pide al menos 2 Hz)
+sondear();
 </script>
-</body></html>
+</body>
+</html>

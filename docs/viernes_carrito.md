@@ -86,3 +86,17 @@ Para reanudar a mano:
 ```bash
 ros2 topic pub --once /granprix/orden std_msgs/String "{data: reanudar}"
 ```
+
+## Tablero de pits (sección 8 del reto)
+
+- **Con el `banco`:** `banco.launch.py` ya lanza `puente_web` sin MQTT. Abrir `http://10.42.0.1:8080`
+  desde la laptop conectada al wifi del carrito. Sin tablero: `tablero:=false`.
+- **En la carrera:** `puente_web` normal (con broker) sirve el mismo tablero en `:8080`.
+- **Sin carrito, en la laptop:** `py herramientas/tablero_demo.py` → `http://127.0.0.1:8080`. Corre el piloto
+  real contra el mundo simulado; sirve para ensayar la defensa.
+
+Bloques: Control (Iniciar con cuenta 3-2-1 solo con turno, Reset carrito, Reiniciar vuelta, E-STOP),
+Cronometraje (vuelta n/4, última, mejor, delta, sectores con colores F1), Estaciones (estado, tiempo de
+pit, error antes → después), Carrito (video, pieza, escalas, v, ω, batería, latencia), Banderas
+(verde, amarilla, roja, cuadros) e Intervenciones (contador y bitácora). Además: mapa con la pose y
+salud del sistema.

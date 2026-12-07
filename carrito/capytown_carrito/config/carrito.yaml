@@ -41,7 +41,7 @@ puente_web:
     usuario: ""        # vacío = carritoNN; la clave va en la variable GRANPRIX_MQTT_CLAVE
     puerto_http: 8080
     token_http: ""     # si no está vacío, los POST del tablero piden la cabecera X-Token
-    hz_telemetria: 5.0 # máximo del contrato; Race Control marca OFFLINE tras 3 s sin nada
+    hz_telemetria: 4.0 # el contrato dice "hasta 5 Hz": 4 deja margen; Race Control marca OFFLINE tras 3 s sin nada
     hz_sonda: 5.0      # sonda QoS 1 a granprix/eqNN/conexion
     ack_max: 0.6       # s sin PUBACK de la sonda -> enlace PERDIDO -> el vigilante frena
 

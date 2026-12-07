@@ -24,7 +24,11 @@ HTTP (0.0.0.0:puerto_http):
   Toda acción salvo "iniciar" publica un evento de intervención. Si `token_http` no está vacío,
   los POST deben traer la cabecera X-Token.
 
-NO lanzar junto con `banco`: los dos publican lo mismo hacia el piloto.
+Con `sin_mqtt: true` NO se conecta al broker ni publica /granprix/* ni /granprix/enlace: solo sirve
+el tablero leyendo lo que publican el `banco` y el piloto (banco.launch.py lo lanza así). Sin
+`sin_mqtt`, NO lanzar junto con `banco`: los dos publicarían lo mismo hacia el piloto.
+Tablero (sección 8 del reto): además lee /carrito/pit, /vigilante/estado, /tag/estado, /tag/pose
+(latencia), /odom (v, ω), `topico_imu` (Hz) y `topico_bateria` (std_msgs/UInt16, décimas de V).
 Dependencia: paho-mqtt (apt python3-paho-mqtt 1.6 o pip paho-mqtt 2.x; funciona con los dos).
 """
 import json
@@ -38,8 +42,9 @@ import rclpy
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
-from sensor_msgs.msg import CompressedImage
-from std_msgs.msg import Bool, String
+from geometry_msgs.msg import PoseStamped
+from sensor_msgs.msg import CompressedImage, Imu
+from std_msgs.msg import Bool, String, UInt16
 
 from .core.puente import LogicaPuente
 
@@ -62,14 +67,17 @@ class PuenteWeb(Node):
         self.declare_parameters("", [
             ("equipo", 5), ("broker", "192.168.50.10"), ("puerto_mqtt", 1883), ("usuario", ""),
             ("puerto_http", 8080), ("token_http", ""), ("hz_telemetria", 5.0), ("hz_sonda", 5.0),
-            ("ack_max", 0.6), ("leer_turno_estacion", False),
+            ("ack_max", 0.6), ("leer_turno_estacion", False), ("sin_mqtt", False),
+            ("topico_imu", "/imu"), ("topico_bateria", "/battery"),
         ])
         gp = lambda n: self.get_parameter(n).value
         self.equipo = gp("equipo")
         self.lock = threading.Lock()
-        self.L = LogicaPuente(self.equipo, ack_max=gp("ack_max"), leer_turno_estacion=gp("leer_turno_estacion"))
+        self.L = LogicaPuente(self.equipo, ack_max=gp("ack_max"), leer_turno_estacion=gp("leer_turno_estacion"),
+                              modo="banco" if gp("sin_mqtt") else "carrera")
         self.velocidad = None
         self.token = gp("token_http")
+        self.sin_mqtt = bool(gp("sin_mqtt"))
 
         self.pub = {t: self.create_publisher(String, t, 10) for t in (
             "/granprix/estado", "/granprix/turno", "/granprix/bandera", "/estacion/estado",
@@ -82,6 +90,27 @@ class PuenteWeb(Node):
         self.create_subscription(Odometry, "/odom", self.on_odom, 10)
         self.foto, self.t_foto = None, 0.0               # video del tablero (no pasa por MQTT)
         self.create_subscription(CompressedImage, "/camara/image/compressed", self.on_camara, qos_profile_sensor_data)
+        # solo para el tablero
+        con_lock = lambda f: (lambda m: self._con_lock(f, m))
+        self.create_subscription(String, "/carrito/pit", con_lock(lambda m, t: self.L.pit(m.data)), 20)
+        self.create_subscription(String, "/vigilante/estado", con_lock(lambda m, t: self.L.vigilante(m.data)), 10)
+        self.create_subscription(String, "/tag/estado", con_lock(lambda m, t: self.L.estado_vision(m.data, t)), 10)
+        self.create_subscription(PoseStamped, "/tag/pose", con_lock(
+            lambda m, t: self.L.tag(m.header.stamp.sec + m.header.stamp.nanosec * 1e-9, t)), qos_profile_sensor_data)
+        self.create_subscription(Imu, gp("topico_imu"), con_lock(lambda m, t: self.L.muestra("imu", t)),
+                                 qos_profile_sensor_data)
+        self.create_subscription(UInt16, gp("topico_bateria"), con_lock(lambda m, t: self.L.bateria(m.data)), 10)
+
+        if self.sin_mqtt:
+            # con el banco: Race Control y estaciones simuladas llegan por ROS
+            for topico in ("/granprix/estado", "/granprix/turno", "/granprix/bandera",
+                           "/estacion/estado", "/estacion/resultado"):
+                self.create_subscription(String, topico, con_lock(
+                    lambda m, t, tp=topico: self.L.desde_ros(tp, m.data, t)), 10)
+            self.mqtt = None
+            self._http()
+            self.get_logger().info(f"puente eq{self.equipo:02d} SIN MQTT: solo tablero en :{gp('puerto_http')}")
+            return
 
         # MQTT
         self.mqtt = _cliente_mqtt(f"carrito{self.equipo:02d}")
@@ -102,14 +131,22 @@ class PuenteWeb(Node):
         self.create_timer(1.0 / gp("hz_telemetria"), self.telemetria)
         self.enlace_prev = None
 
-        # HTTP
-        self.http = ThreadingHTTPServer(("0.0.0.0", gp("puerto_http")), self._manejador())
-        threading.Thread(target=self.http.serve_forever, daemon=True).start()
+        self._http()
         self.get_logger().info(f"puente eq{self.equipo:02d}: broker {gp('broker')}:{gp('puerto_mqtt')} "
                                f"usuario {usuario}, tablero en :{gp('puerto_http')}")
 
+    def _http(self):
+        self.http = ThreadingHTTPServer(("0.0.0.0", self.get_parameter("puerto_http").value), self._manejador())
+        threading.Thread(target=self.http.serve_forever, daemon=True).start()
+
+    def _con_lock(self, f, msg):
+        with self.lock:
+            f(msg, time.time())
+
     # ------------------------------------------------------------ MQTT
     def _publicar(self, salidas):
+        if self.mqtt is None:
+            return
         for topico, payload, qos, retenido in salidas:
             self.mqtt.publish(topico, payload, qos=qos, retain=retenido)
 
@@ -143,6 +180,8 @@ class PuenteWeb(Node):
     def hacia_broker(self, canal, data):
         with self.lock:
             salidas = self.L.saliente(canal, data)
+        if self.mqtt is None:
+            return
         if not salidas:
             self.get_logger().warn(f"{canal} descartado (equipo o dock inválido): {data[:120]}")
         self._publicar(salidas)
@@ -153,6 +192,8 @@ class PuenteWeb(Node):
 
     def on_odom(self, msg):
         self.velocidad = round(msg.twist.twist.linear.x, 3)
+        with self.lock:
+            self.L.odometria(msg.twist.twist.linear.x, msg.twist.twist.angular.z, time.time())
 
     def latido_enlace(self):
         with self.lock:
@@ -235,11 +276,14 @@ class PuenteWeb(Node):
 
     def on_camara(self, msg):
         self.foto, self.t_foto = bytes(msg.data), time.time()
+        with self.lock:
+            self.L.muestra("video", self.t_foto)
 
     def cerrar(self):
         self.http.shutdown()
-        self.mqtt.loop_stop()
-        self.mqtt.disconnect()
+        if self.mqtt is not None:
+            self.mqtt.loop_stop()
+            self.mqtt.disconnect()
 
 
 def main(args=None):

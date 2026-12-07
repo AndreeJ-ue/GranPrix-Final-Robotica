@@ -235,3 +235,23 @@ def test_cambiando_de_otro_equipo_no_es_nuestro():
     L.estacion_estado(1, {"estado": "LISTA"})
     L.estacion_estado(1, {"estado": "CAMBIANDO"})
     assert L.vio_cambiando
+
+
+# ------------------------------------------------------------ tablero: reiniciar vuelta
+
+def test_reiniciar_vuelta_descarta_la_vuelta_en_curso_y_la_repite():
+    L, M = LogicaPiloto(), Mundo(semilla=2)
+    hecho = {"t": None}
+
+    def reiniciar_en_e3(mundo, logica):
+        if hecho["t"] is None and logica.vuelta == 2 and logica.dock == 3:
+            logica.orden("reiniciar_vuelta", mundo.t)
+            hecho["t"] = mundo.t
+
+    r = simular(L, M, tras_iniciar=reiniciar_en_e3)
+    assert hecho["t"] is not None
+    assert r["estado"] == "FIN", L.motivo_falla
+    assert [v["numero"] for v in r["vueltas"]] == [1, 2, 3, 4]   # la vuelta 2 se publica una sola vez
+    assert r["validas"] == [True] * 4
+    assert r["vueltas"][1]["t_inicio"] > hecho["t"]              # la vuelta 2 válida empezó después del reinicio
+    assert L.resumen()["vueltas_meta"] == 4

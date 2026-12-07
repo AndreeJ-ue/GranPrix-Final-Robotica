@@ -260,6 +260,11 @@ class LogicaPiloto:
         elif cmd == "reset_carrito" and self.fsm.estado is Estado.FALLA:
             self.reintentos = 0
             self._a_medir(t, Estado.ACOPLANDO, "reset humano")
+        elif cmd == "reiniciar_vuelta" and self.fsm.estado not in (Estado.ESPERA, Estado.FIN):
+            # botón del tablero (intervención web): la vuelta en curso se descarta y la misma vuelta
+            # vuelve a empezar en la próxima parada de E1 (ahí se fija t_inicio). El carrito sigue
+            # su recorrido; al llegar a E4 sin t_inicio, la vuelta no se publica.
+            self.t_inicio_vuelta = None
 
     # ================================================================ estado derivado
 
@@ -277,7 +282,7 @@ class LogicaPiloto:
         return {"estado": self.estado.value, "modo": self.modo, "dock": self.dock, "vuelta": self.vuelta,
                 "pieza": self.pieza, "cd": round(self.cal.cd, 4), "ca": round(self.cal.ca, 4),
                 "reintentos": self.reintentos, "pose": None if pm is None else [round(x, 4) for x in pm],
-                "falla": self.motivo_falla or None, "permiso": self.permiso,
+                "falla": self.motivo_falla or None, "permiso": self.permiso, "vueltas_meta": self.p.vueltas,
                 "tags_descartados": dict(self.tags_descartados),
                 "imu": None if self.yaw_imu is None else ("ok" if self.imu_valida else self.motivo_imu)}
 
@@ -499,8 +504,9 @@ class LogicaPiloto:
             self.pits.append(self.pit)
             self.pit = None
         if self.dock == 4:
-            msgs.append(("vuelta", contrato.vuelta(self.p.equipo, self.vuelta, self.t_inicio_vuelta, t, ts=t)))
-            self.vuelta += 1
+            if self.t_inicio_vuelta is not None:
+                msgs.append(("vuelta", contrato.vuelta(self.p.equipo, self.vuelta, self.t_inicio_vuelta, t, ts=t)))
+                self.vuelta += 1
             self.t_inicio_vuelta = None
         self.fsm.ir(Estado.SALIENDO, t, "pit ok")
 

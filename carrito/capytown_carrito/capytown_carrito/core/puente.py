@@ -14,11 +14,12 @@ El nodo `puente_web` solo conecta esto con paho-mqtt y con ROS. Lo que decide vi
 """
 import json
 import re
-from typing import Dict, List, Optional, Tuple
+from collections import deque
+from typing import Deque, Dict, List, Optional, Tuple
 
 from . import contrato
 
-ORDENES = ("iniciar", "estop", "reanudar", "reset_carrito")
+ORDENES = ("iniciar", "estop", "reanudar", "reset_carrito", "reiniciar_vuelta")
 COMANDOS = ORDENES + ("declarar",)
 
 _ESTACION = re.compile(rf"^{contrato.RAIZ}/estacion/([1-4])/(estado|resultado|turno)$")
@@ -33,8 +34,10 @@ def t_conexion(equipo: int) -> str:
 
 
 class LogicaPuente:
-    def __init__(self, equipo: int, ack_max: float = 0.6, piloto_max: float = 2.0, leer_turno_estacion: bool = False):
+    def __init__(self, equipo: int, ack_max: float = 0.6, piloto_max: float = 2.0, leer_turno_estacion: bool = False,
+                 modo: str = "carrera"):
         self.equipo = equipo
+        self.modo = modo                          # "carrera" (MQTT), "banco" (sin MQTT) o "demo" (laptop)
         # granprix/estacion/+/turno: el ACL actual del curso NO lo deja leer al carrito. Activar
         # solo si el profe lo habilita (resuelve la ambigüedad de ESPERANDO con 5 equipos)
         self.leer_turno_estacion = leer_turno_estacion
@@ -55,6 +58,14 @@ class LogicaPuente:
         self.t_resumen: Optional[float] = None
         self.invalidos = 0
         self.recibidos = 0
+        # para el tablero (sección 8 del reto); no van a MQTT
+        self.pits: List[dict] = []                # filas de /carrito/pit (pits.csv)
+        self.v_w: Optional[Tuple[float, float]] = None
+        self.bateria_v: Optional[float] = None
+        self.motivo_vigilante: Optional[str] = None
+        self.vision: Optional[dict] = None        # /tag/estado de vision_tag (fps, ms, descartes)
+        self.latencias: Deque[float] = deque(maxlen=30)   # s de la foto a la llegada de /tag/pose
+        self.muestras: Dict[str, Deque[float]] = {}       # hora de llegada por tópico, para los Hz
 
     # ------------------------------------------------------------ conexión
     def suscripciones(self) -> List[Tuple[str, int]]:
@@ -185,17 +196,183 @@ class LogicaPuente:
         self.intervenciones.append({**ev, "cmd": cmd})
         return ros, [(contrato.t_carrito(self.equipo, "evento"), contrato.a_json(ev), contrato.QOS["evento"], False)]
 
+    # ------------------------------------------------------------ datos del carrito para el tablero
+    def muestra(self, topico: str, ahora: float):
+        """Llegada de un mensaje de `topico`: el tablero muestra su frecuencia (salud)."""
+        q = self.muestras.setdefault(topico, deque(maxlen=200))
+        q.append(ahora)
+
+    def hz(self, topico: str, ahora: float, ventana: float = 2.0) -> float:
+        q = [t for t in self.muestras.get(topico, ()) if ahora - t <= ventana]
+        return round(len(q) / ventana, 1)
+
+    def pit(self, data: str):
+        try:
+            fila = json.loads(data)
+        except ValueError:
+            return
+        if isinstance(fila, dict) and fila.get("estacion") in (1, 2, 3, 4):
+            self.pits.append(fila)
+
+    def odometria(self, v: float, w: float, ahora: float):
+        self.v_w = (round(v, 3), round(w, 3))
+        self.muestra("odom", ahora)
+
+    def bateria(self, crudo: float):
+        """/battery del Yahboom: entero en décimas de voltio (73 -> 7,3 V). Unidad sin confirmar."""
+        self.bateria_v = round(crudo / 10.0, 1) if crudo > 30 else round(float(crudo), 2)
+
+    def vigilante(self, motivo: str):
+        self.motivo_vigilante = (motivo or "").strip() or None
+
+    def estado_vision(self, data: str, ahora: float):
+        try:
+            self.vision = json.loads(data)
+        except ValueError:
+            return
+        self.muestra("vision", ahora)
+
+    def tag(self, t_foto: float, ahora: float):
+        self.muestra("tag", ahora)
+        if t_foto > 0 and 0 <= ahora - t_foto < 5:
+            self.latencias.append(ahora - t_foto)
+
+    def desde_ros(self, topico: str, data: str, ahora: float):
+        """Sin broker (con el `banco`): lo que Race Control y las estaciones simuladas publican en ROS."""
+        try:
+            m = json.loads(data) if topico != "/granprix/bandera" else data
+        except ValueError:
+            return
+        if topico == "/granprix/estado" and isinstance(m, dict):
+            self.carrera = m
+        elif topico == "/granprix/turno" and isinstance(m, dict):
+            self.turno = m
+        elif topico == "/granprix/bandera":
+            self.bandera = "roja" if str(m).strip().lower() == "roja" else "verde"
+        elif topico in ("/estacion/estado", "/estacion/resultado") and isinstance(m, dict) and "n" in m:
+            msg = m.get("msg") or {}
+            if topico == "/estacion/estado" and msg.get("estado"):
+                self.estaciones[int(m["n"])] = msg["estado"]
+            elif topico == "/estacion/resultado" and contrato.resultado_es_nuestro(msg, self.equipo):
+                self.resultados.append({"n": int(m["n"]), **msg})
+
+    def registrar(self, canal: str, data: str):
+        """Sin broker: guarda lo que el piloto publica (vuelta, evento, solicitud) para el tablero."""
+        self.saliente(canal, data)
+
+    # ------------------------------------------------------------ tablero
+    def _vueltas_tablero(self):
+        tiempos = [round(v["t_fin"] - v["t_inicio"], 2) for v in self.vueltas
+                   if v.get("t_inicio") is not None and v.get("t_fin") is not None]
+        mejor = min(tiempos) if tiempos else None
+        ultima = tiempos[-1] if tiempos else None
+        return {"tiempos": tiempos, "mejor": mejor, "ultima": ultima,
+                "delta": None if ultima is None or mejor is None else round(ultima - mejor, 2)}
+
+    def _sectores(self):
+        """Sector E(n)->E(n+1) = llegada a la estación siguiente - llegada a la anterior (pit incluido).
+        Color como la F1: morado = mejor del sector en la tanda; verde = mejoró su propio mejor
+        cuando se marcó; amarillo = más lento."""
+        filas: Dict[int, Dict[int, dict]] = {}
+        for a, b in zip(self.pits, self.pits[1:]):
+            if b["estacion"] != a["estacion"] % 4 + 1 or a.get("llegada") is None or b.get("llegada") is None:
+                continue
+            filas.setdefault(int(a["vuelta"]), {})[int(a["estacion"])] = {"t": round(b["llegada"] - a["llegada"], 2)}
+        for s in (1, 2, 3, 4):
+            mejor_hasta = None
+            orden = [(v, filas[v][s]) for v in sorted(filas) if s in filas[v]]
+            minimo = min((c["t"] for _, c in orden), default=None)
+            for _, c in orden:
+                if c["t"] == minimo:
+                    c["color"] = "morado"
+                elif mejor_hasta is None or c["t"] < mejor_hasta:
+                    c["color"] = "verde"
+                else:
+                    c["color"] = "amarillo"
+                mejor_hasta = c["t"] if mejor_hasta is None else min(mejor_hasta, c["t"])
+        return [{"vuelta": v, "s": {str(k): filas[v][k] for k in sorted(filas[v])}} for v in sorted(filas)]
+
+    def _estaciones_tablero(self, carrito: Optional[dict]):
+        """Estado de cada estación como pide el reto: libre, acoplando, intercambiando, reintento, falla."""
+        ultimo = {}
+        for f in self.pits:
+            ultimo[int(f["estacion"])] = f
+        out = {}
+        for n in (1, 2, 3, 4):
+            rc = self.estaciones.get(n)
+            estado = {"OFFLINE": "offline", "CAMBIANDO": "ocupada", "LISTA": "ocupada"}.get(rc, "libre")
+            if carrito and carrito.get("dock") == n:
+                e = carrito.get("estado")
+                if e == "ACOPLANDO":
+                    estado = "reintento" if carrito.get("reintentos") else "acoplando"
+                elif e in ("ESPERANDO", "INTERCAMBIO"):
+                    estado = "intercambiando"
+                elif e == "FALLA":
+                    estado = "falla"
+                elif e == "EN_COLA":
+                    estado = "en cola"
+            f = ultimo.get(n)
+            out[str(n)] = {"estado": estado, "rc": rc,
+                           "pit": None if not f else {k: f.get(k) for k in (
+                               "vuelta", "t_pit", "e_pos_antes", "e_ang_antes", "e_pos_despues", "e_ang_despues",
+                               "reintentos", "pieza")}}
+        return out
+
+    def _bandera_tablero(self, carrito: Optional[dict]) -> str:
+        """verde en carrera, amarilla en reintento o falla, roja con E-STOP o roja de Race Control,
+        cuadros al terminar."""
+        fase = (self.carrera or {}).get("fase")
+        e = (carrito or {}).get("estado")
+        if e == "FIN" or fase == "fin":
+            return "cuadros"
+        if self.bandera == "roja" or fase == "roja" or self.motivo_vigilante in ("estop", "bandera_roja"):
+            return "roja"
+        if e == "FALLA" or (e in ("ACOPLANDO", "ESPERANDO", "INTERCAMBIO") and (carrito or {}).get("reintentos")):
+            return "amarilla"
+        return "verde" if fase == "carrera" else "gris"
+
+    def _bitacora(self):
+        filas = [{"ts": i["ts"], "tipo": f"intervención ({i['subtipo']})", "origen": "web",
+                  "texto": i.get("cmd", "")} for i in self.intervenciones]
+        for ev in self.eventos:
+            if ev.get("tipo") == "reintento":
+                filas.append({"ts": ev.get("ts"), "tipo": "reintento", "origen": "auto",
+                              "texto": f"acople E{ev.get('estacion')}"})
+            elif ev.get("tipo") == "pit_ok":
+                filas.append({"ts": ev.get("ts"), "tipo": "pit", "origen": "auto", "texto": f"E{ev.get('estacion')} ok"})
+        for v in self.vueltas:
+            filas.append({"ts": v.get("t_fin"), "tipo": "vuelta", "origen": "auto", "texto": f"vuelta {v.get('numero')}"})
+        return sorted((f for f in filas if f["ts"] is not None), key=lambda f: f["ts"], reverse=True)[:40]
+
     def tablero(self, ahora: float) -> dict:
         c = self.carrera or {}
+        carrito = self.resumen if self.piloto_vivo(ahora) else None
+        en_tanda = self.equipo in c.get("equipos", [])
+        autorizado = contrato.autorizado(self.turno)
+        lat = sorted(self.latencias)
         return {
-            "equipo": self.equipo, "ts": ahora,
+            "equipo": self.equipo, "ts": ahora, "modo": self.modo,
             "enlace": self.enlace_ok(ahora), "conectado": self.conectado,
-            "tanda": c.get("tanda"), "fase": c.get("fase"), "en_tanda": self.equipo in c.get("equipos", []),
+            "tanda": c.get("tanda"), "fase": c.get("fase"), "en_tanda": en_tanda,
             "t_carrera": c.get("t_carrera"), "bandera": self.bandera,
-            "autorizado": contrato.autorizado(self.turno),
+            "bandera_tablero": self._bandera_tablero(carrito),
+            "autorizado": autorizado,
+            "puede_iniciar": bool(autorizado and en_tanda and c.get("fase") == "carrera"
+                                  and carrito and carrito.get("estado") == "ESPERA"),
             "estaciones": {str(n): e for n, e in sorted(self.estaciones.items())},
-            "carrito": self.resumen if self.piloto_vivo(ahora) else None,
+            "estaciones_tablero": self._estaciones_tablero(carrito),
+            "carrito": carrito,
             "solicitudes": self.solicitudes[-8:], "resultados": self.resultados[-8:],
-            "vueltas": self.vueltas, "intervenciones": self.intervenciones,
+            "vueltas": self.vueltas, "cronometro": self._vueltas_tablero(), "sectores": self._sectores(),
+            "pits": self.pits[-16:],
+            "intervenciones": self.intervenciones, "bitacora": self._bitacora(),
+            "v_w": self.v_w, "bateria": self.bateria_v,
+            "salud": {
+                "odom_hz": self.hz("odom", ahora), "imu_hz": self.hz("imu", ahora),
+                "tag_hz": self.hz("tag", ahora), "video_hz": self.hz("video", ahora),
+                "latencia_ms": round(1000 * lat[len(lat) // 2]) if lat else None,
+                "vision": self.vision, "vigilante": self.motivo_vigilante or "—",
+                "piloto": carrito is not None,
+            },
             "mensajes": {"recibidos": self.recibidos, "invalidos": self.invalidos},
         }
