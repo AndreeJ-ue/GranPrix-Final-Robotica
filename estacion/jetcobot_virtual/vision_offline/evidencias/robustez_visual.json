@@ -1,0 +1,265 @@
+{
+    "modo": "SINTETICO_OFFLINE",
+    "total": 24,
+    "correctos": 24,
+    "registros": [
+        {
+            "tag_esperado": 1,
+            "condicion": "original",
+            "resultado": {
+                "ok": true,
+                "id": 1,
+                "pieza": "A",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 1,
+            "condicion": "rotacion_25",
+            "resultado": {
+                "ok": true,
+                "id": 1,
+                "pieza": "A",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 1,
+            "condicion": "baja_iluminacion",
+            "resultado": {
+                "ok": true,
+                "id": 1,
+                "pieza": "A",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 1,
+            "condicion": "ruido_leve",
+            "resultado": {
+                "ok": true,
+                "id": 1,
+                "pieza": "A",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 1,
+            "condicion": "ruido_medio",
+            "resultado": {
+                "ok": true,
+                "id": 1,
+                "pieza": "A",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 1,
+            "condicion": "desenfoque",
+            "resultado": {
+                "ok": true,
+                "id": 1,
+                "pieza": "A",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 2,
+            "condicion": "original",
+            "resultado": {
+                "ok": true,
+                "id": 2,
+                "pieza": "B",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 2,
+            "condicion": "rotacion_25",
+            "resultado": {
+                "ok": true,
+                "id": 2,
+                "pieza": "B",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 2,
+            "condicion": "baja_iluminacion",
+            "resultado": {
+                "ok": true,
+                "id": 2,
+                "pieza": "B",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 2,
+            "condicion": "ruido_leve",
+            "resultado": {
+                "ok": true,
+                "id": 2,
+                "pieza": "B",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 2,
+            "condicion": "ruido_medio",
+            "resultado": {
+                "ok": true,
+                "id": 2,
+                "pieza": "B",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 2,
+            "condicion": "desenfoque",
+            "resultado": {
+                "ok": true,
+                "id": 2,
+                "pieza": "B",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 3,
+            "condicion": "original",
+            "resultado": {
+                "ok": true,
+                "id": 3,
+                "pieza": "C",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 3,
+            "condicion": "rotacion_25",
+            "resultado": {
+                "ok": true,
+                "id": 3,
+                "pieza": "C",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 3,
+            "condicion": "baja_iluminacion",
+            "resultado": {
+                "ok": true,
+                "id": 3,
+                "pieza": "C",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 3,
+            "condicion": "ruido_leve",
+            "resultado": {
+                "ok": true,
+                "id": 3,
+                "pieza": "C",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 3,
+            "condicion": "ruido_medio",
+            "resultado": {
+                "ok": true,
+                "id": 3,
+                "pieza": "C",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 3,
+            "condicion": "desenfoque",
+            "resultado": {
+                "ok": true,
+                "id": 3,
+                "pieza": "C",
+                "modo": "VISION_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 4,
+            "condicion": "original",
+            "resultado": {
+                "ok": false,
+                "id": 4,
+                "error": "ID_DESCONOCIDO"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 4,
+            "condicion": "rotacion_25",
+            "resultado": {
+                "ok": false,
+                "id": 4,
+                "error": "ID_DESCONOCIDO"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 4,
+            "condicion": "baja_iluminacion",
+            "resultado": {
+                "ok": false,
+                "id": 4,
+                "error": "ID_DESCONOCIDO"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 4,
+            "condicion": "ruido_leve",
+            "resultado": {
+                "ok": false,
+                "id": 4,
+                "error": "ID_DESCONOCIDO"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 4,
+            "condicion": "ruido_medio",
+            "resultado": {
+                "ok": false,
+                "id": 4,
+                "error": "ID_DESCONOCIDO"
+            },
+            "correcto": true
+        },
+        {
+            "tag_esperado": 4,
+            "condicion": "desenfoque",
+            "resultado": {
+                "ok": false,
+                "id": 4,
+                "error": "ID_DESCONOCIDO"
+            },
+            "correcto": true
+        }
+    ]
+}

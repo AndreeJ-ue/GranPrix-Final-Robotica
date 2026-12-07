@@ -1,0 +1,281 @@
+{
+    "modo": "AUDITORIA_SINTETICA_OFFLINE",
+    "total": 15,
+    "correctos": 15,
+    "inventarios": {
+        "E1": [
+            "A",
+            "A",
+            "A",
+            "A"
+        ],
+        "E2": [
+            "B",
+            "B",
+            "B",
+            "B"
+        ],
+        "E3": [
+            "C",
+            "C",
+            "C",
+            "C"
+        ],
+        "E4": []
+    },
+    "registros": [
+        {
+            "estacion": "E1",
+            "numero": 1,
+            "resultado": {
+                "pieza_registrada": "A",
+                "pieza_detectada": "A",
+                "coincide": true,
+                "deteccion": {
+                    "ok": true,
+                    "id": 1,
+                    "pieza": "A",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "E1",
+            "numero": 2,
+            "resultado": {
+                "pieza_registrada": "A",
+                "pieza_detectada": "A",
+                "coincide": true,
+                "deteccion": {
+                    "ok": true,
+                    "id": 1,
+                    "pieza": "A",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "E1",
+            "numero": 3,
+            "resultado": {
+                "pieza_registrada": "A",
+                "pieza_detectada": "A",
+                "coincide": true,
+                "deteccion": {
+                    "ok": true,
+                    "id": 1,
+                    "pieza": "A",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "E1",
+            "numero": 4,
+            "resultado": {
+                "pieza_registrada": "A",
+                "pieza_detectada": "A",
+                "coincide": true,
+                "deteccion": {
+                    "ok": true,
+                    "id": 1,
+                    "pieza": "A",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "E2",
+            "numero": 1,
+            "resultado": {
+                "pieza_registrada": "B",
+                "pieza_detectada": "B",
+                "coincide": true,
+                "deteccion": {
+                    "ok": true,
+                    "id": 2,
+                    "pieza": "B",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "E2",
+            "numero": 2,
+            "resultado": {
+                "pieza_registrada": "B",
+                "pieza_detectada": "B",
+                "coincide": true,
+                "deteccion": {
+                    "ok": true,
+                    "id": 2,
+                    "pieza": "B",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "E2",
+            "numero": 3,
+            "resultado": {
+                "pieza_registrada": "B",
+                "pieza_detectada": "B",
+                "coincide": true,
+                "deteccion": {
+                    "ok": true,
+                    "id": 2,
+                    "pieza": "B",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "E2",
+            "numero": 4,
+            "resultado": {
+                "pieza_registrada": "B",
+                "pieza_detectada": "B",
+                "coincide": true,
+                "deteccion": {
+                    "ok": true,
+                    "id": 2,
+                    "pieza": "B",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "E3",
+            "numero": 1,
+            "resultado": {
+                "pieza_registrada": "C",
+                "pieza_detectada": "C",
+                "coincide": true,
+                "deteccion": {
+                    "ok": true,
+                    "id": 3,
+                    "pieza": "C",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "E3",
+            "numero": 2,
+            "resultado": {
+                "pieza_registrada": "C",
+                "pieza_detectada": "C",
+                "coincide": true,
+                "deteccion": {
+                    "ok": true,
+                    "id": 3,
+                    "pieza": "C",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "E3",
+            "numero": 3,
+            "resultado": {
+                "pieza_registrada": "C",
+                "pieza_detectada": "C",
+                "coincide": true,
+                "deteccion": {
+                    "ok": true,
+                    "id": 3,
+                    "pieza": "C",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "E3",
+            "numero": 4,
+            "resultado": {
+                "pieza_registrada": "C",
+                "pieza_detectada": "C",
+                "coincide": true,
+                "deteccion": {
+                    "ok": true,
+                    "id": 3,
+                    "pieza": "C",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "PRUEBA",
+            "caso": "pieza_incorrecta",
+            "resultado": {
+                "pieza_registrada": "A",
+                "pieza_detectada": "B",
+                "coincide": false,
+                "deteccion": {
+                    "ok": true,
+                    "id": 2,
+                    "pieza": "B",
+                    "modo": "VISION_SINTETICA_OFFLINE"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "PRUEBA",
+            "caso": "id_desconocido",
+            "resultado": {
+                "pieza_registrada": "B",
+                "pieza_detectada": null,
+                "coincide": false,
+                "deteccion": {
+                    "ok": false,
+                    "id": 4,
+                    "error": "ID_DESCONOCIDO"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        },
+        {
+            "estacion": "PRUEBA",
+            "caso": "sin_marcador",
+            "resultado": {
+                "pieza_registrada": "C",
+                "pieza_detectada": null,
+                "coincide": false,
+                "deteccion": {
+                    "ok": false,
+                    "error": "SIN_MARCADOR"
+                },
+                "modo": "AUDITORIA_SINTETICA_OFFLINE"
+            },
+            "correcto": true
+        }
+    ],
+    "validacion_fisica": false
+}

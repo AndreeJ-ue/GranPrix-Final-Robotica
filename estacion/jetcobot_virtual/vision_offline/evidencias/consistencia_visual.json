@@ -1,0 +1,236 @@
+{
+    "modo": "ANALISIS_SINTETICO_OFFLINE",
+    "total": 9,
+    "correctos": 9,
+    "registros": [
+        {
+            "caso": "identidad_A",
+            "esperado": true,
+            "resultado": {
+                "consistente": true,
+                "motivo": "IDENTIDAD_CONSTANTE",
+                "ids": [
+                    1
+                ],
+                "resultados": [
+                    {
+                        "ok": true,
+                        "id": 1,
+                        "pieza": "A",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    },
+                    {
+                        "ok": true,
+                        "id": 1,
+                        "pieza": "A",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    },
+                    {
+                        "ok": true,
+                        "id": 1,
+                        "pieza": "A",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    }
+                ]
+            },
+            "correcto": true
+        },
+        {
+            "caso": "identidad_B",
+            "esperado": true,
+            "resultado": {
+                "consistente": true,
+                "motivo": "IDENTIDAD_CONSTANTE",
+                "ids": [
+                    2
+                ],
+                "resultados": [
+                    {
+                        "ok": true,
+                        "id": 2,
+                        "pieza": "B",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    },
+                    {
+                        "ok": true,
+                        "id": 2,
+                        "pieza": "B",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    },
+                    {
+                        "ok": true,
+                        "id": 2,
+                        "pieza": "B",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    }
+                ]
+            },
+            "correcto": true
+        },
+        {
+            "caso": "identidad_C",
+            "esperado": true,
+            "resultado": {
+                "consistente": true,
+                "motivo": "IDENTIDAD_CONSTANTE",
+                "ids": [
+                    3
+                ],
+                "resultados": [
+                    {
+                        "ok": true,
+                        "id": 3,
+                        "pieza": "C",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    },
+                    {
+                        "ok": true,
+                        "id": 3,
+                        "pieza": "C",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    },
+                    {
+                        "ok": true,
+                        "id": 3,
+                        "pieza": "C",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    }
+                ]
+            },
+            "correcto": true
+        },
+        {
+            "caso": "cambio_AB",
+            "esperado": false,
+            "resultado": {
+                "consistente": false,
+                "motivo": "CAMBIO_DE_IDENTIDAD",
+                "ids": [
+                    1,
+                    2
+                ],
+                "resultados": [
+                    {
+                        "ok": true,
+                        "id": 1,
+                        "pieza": "A",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    },
+                    {
+                        "ok": true,
+                        "id": 1,
+                        "pieza": "A",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    },
+                    {
+                        "ok": true,
+                        "id": 2,
+                        "pieza": "B",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    }
+                ]
+            },
+            "correcto": true
+        },
+        {
+            "caso": "cambio_BC",
+            "esperado": false,
+            "resultado": {
+                "consistente": false,
+                "motivo": "CAMBIO_DE_IDENTIDAD",
+                "ids": [
+                    2,
+                    3
+                ],
+                "resultados": [
+                    {
+                        "ok": true,
+                        "id": 2,
+                        "pieza": "B",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    },
+                    {
+                        "ok": true,
+                        "id": 3,
+                        "pieza": "C",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    },
+                    {
+                        "ok": true,
+                        "id": 2,
+                        "pieza": "B",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    }
+                ]
+            },
+            "correcto": true
+        },
+        {
+            "caso": "perdida_tag",
+            "esperado": false,
+            "resultado": {
+                "consistente": false,
+                "motivo": "DETECCION_INVALIDA",
+                "resultados": [
+                    {
+                        "ok": true,
+                        "id": 1,
+                        "pieza": "A",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    },
+                    {
+                        "ok": false,
+                        "error": "SIN_MARCADOR"
+                    },
+                    {
+                        "ok": true,
+                        "id": 1,
+                        "pieza": "A",
+                        "modo": "VISION_SINTETICA_OFFLINE"
+                    }
+                ]
+            },
+            "correcto": true
+        },
+        {
+            "caso": "tag_desconocido",
+            "esperado": false,
+            "resultado": {
+                "consistente": false,
+                "motivo": "DETECCION_INVALIDA",
+                "resultados": [
+                    {
+                        "ok": false,
+                        "id": 4,
+                        "error": "ID_DESCONOCIDO"
+                    }
+                ]
+            },
+            "correcto": true
+        },
+        {
+            "caso": "multiples_tags",
+            "esperado": false,
+            "resultado": {
+                "consistente": false,
+                "motivo": "DETECCION_INVALIDA",
+                "resultados": [
+                    {
+                        "ok": false,
+                        "error": "MULTIPLES_MARCADORES"
+                    }
+                ]
+            },
+            "correcto": true
+        },
+        {
+            "caso": "secuencia_vacia",
+            "esperado": false,
+            "resultado": {
+                "consistente": false,
+                "motivo": "SECUENCIA_VACIA"
+            },
+            "correcto": true
+        }
+    ]
+}

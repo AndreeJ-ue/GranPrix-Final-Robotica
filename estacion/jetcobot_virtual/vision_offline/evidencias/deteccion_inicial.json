@@ -1,0 +1,29 @@
+[
+    {
+        "ok": true,
+        "id": 1,
+        "pieza": "A",
+        "modo": "VISION_SINTETICA_OFFLINE"
+    },
+    {
+        "ok": true,
+        "id": 2,
+        "pieza": "B",
+        "modo": "VISION_SINTETICA_OFFLINE"
+    },
+    {
+        "ok": true,
+        "id": 3,
+        "pieza": "C",
+        "modo": "VISION_SINTETICA_OFFLINE"
+    },
+    {
+        "ok": false,
+        "id": 4,
+        "error": "ID_DESCONOCIDO"
+    },
+    {
+        "ok": false,
+        "error": "SIN_MARCADOR"
+    }
+]

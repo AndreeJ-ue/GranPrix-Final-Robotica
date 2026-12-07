@@ -1,0 +1,74 @@
+{
+    "modo": "VALIDACION_MATEMATICA_SINTETICA",
+    "total": 6,
+    "correctos": 6,
+    "calibracion_fisica_verificada": false,
+    "registros": [
+        {
+            "caso": "identidad",
+            "esperado": true,
+            "resultado": {
+                "valida": true,
+                "error_ortogonalidad": 0.0,
+                "determinante": 1.0,
+                "fila_homogenea_valida": true,
+                "precision_experimental_verificada": false
+            },
+            "correcto": true
+        },
+        {
+            "caso": "escalado",
+            "esperado": false,
+            "resultado": {
+                "valida": false,
+                "error_ortogonalidad": 3.0,
+                "determinante": 2.0,
+                "fila_homogenea_valida": true,
+                "precision_experimental_verificada": false
+            },
+            "correcto": true
+        },
+        {
+            "caso": "reflexion",
+            "esperado": false,
+            "resultado": {
+                "valida": false,
+                "error_ortogonalidad": 0.0,
+                "determinante": -1.0,
+                "fila_homogenea_valida": true,
+                "precision_experimental_verificada": false
+            },
+            "correcto": true
+        },
+        {
+            "caso": "fila_invalida",
+            "esperado": false,
+            "resultado": {
+                "valida": false,
+                "error_ortogonalidad": 0.0,
+                "determinante": 1.0,
+                "fila_homogenea_valida": false,
+                "precision_experimental_verificada": false
+            },
+            "correcto": true
+        },
+        {
+            "caso": "dimension_invalida",
+            "esperado": false,
+            "resultado": {
+                "valida": false,
+                "error": "DIMENSION_INVALIDA"
+            },
+            "correcto": true
+        },
+        {
+            "caso": "valor_no_finito",
+            "esperado": false,
+            "resultado": {
+                "valida": false,
+                "error": "VALORES_NO_FINITOS"
+            },
+            "correcto": true
+        }
+    ]
+}
