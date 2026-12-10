@@ -29,7 +29,8 @@ DEJA = {None: "A", "A": "B", "B": "C", "C": None}
 class Banco(Node):
     def __init__(self):
         super().__init__("banco")
-        self.declare_parameters("", [("equipo", 5), ("t_cambio", 5.0), ("tol_cm", 4.0), ("tol_grados", 6.0)])
+        self.declare_parameters("", [("equipo", 5), ("t_cambio", 5.0), ("tol_cm", 4.0), ("tol_grados", 6.0),
+                                     ("bandera", "verde")])   # ros2 param set /banco bandera roja
         gp = lambda n: self.get_parameter(n).value
         self.equipo, self.t_cambio = gp("equipo"), gp("t_cambio")
         self.tol = (gp("tol_cm") / 100, gp("tol_grados"))
@@ -52,7 +53,11 @@ class Banco(Node):
         self.pub_enlace.publish(Bool(data=True))
         self.pub_carrera.publish(String(data=json.dumps(self._m(tanda="BANCO", fase="carrera", equipos=[self.equipo]))))
         self.pub_turno.publish(String(data=json.dumps(self._m(autorizado=True, tanda="BANCO"))))
-        self.pub_bandera.publish(String(data="verde"))
+        bandera = self.get_parameter("bandera").value
+        if bandera != getattr(self, "bandera_prev", "verde"):
+            self.get_logger().warn(f"bandera {bandera}")
+            self.bandera_prev = bandera
+        self.pub_bandera.publish(String(data=bandera))
 
     def on_solicitud(self, msg):
         s = json.loads(msg.data)

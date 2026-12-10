@@ -27,7 +27,9 @@ def _yaw(q):
 class AdaptadorSim(Node):
     def __init__(self):
         super().__init__("adaptador_sim")
-        self.declare_parameters("", [("prefijo", "/granprix/sim/tag_pose/e"), ("alcance", 0.75)])
+        # ocultar: 0 = se ven todos; N = el tag de EN no se ve; -1 = ninguno (cámara tapada)
+        #   ros2 param set /adaptador_sim ocultar 2
+        self.declare_parameters("", [("prefijo", "/granprix/sim/tag_pose/e"), ("alcance", 0.75), ("ocultar", 0)])
         self.alcance = self.get_parameter("alcance").value
         self.pub = self.create_publisher(PoseStamped, "/tag/pose", 20)
         pre = self.get_parameter("prefijo").value
@@ -37,6 +39,9 @@ class AdaptadorSim(Node):
         self.get_logger().info(f"adaptador_sim: {pre}1..4 -> /tag/pose")
 
     def on_tag(self, n, m):
+        ocultar = self.get_parameter("ocultar").value
+        if ocultar == -1 or ocultar == n:
+            return
         p = m.pose
         rel = relativa(pose_dock(n), (p.position.x, p.position.y, _yaw(p.orientation)))
         if math.hypot(rel[0], rel[1]) > self.alcance:        # la cámara real no lo vería tan lejos

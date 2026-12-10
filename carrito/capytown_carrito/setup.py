@@ -29,5 +29,6 @@ setup(
         f"banco = {PKG}.banco:main",
         f"adaptador_sim = {PKG}.adaptador_sim:main",
         f"prueba_tramo = {PKG}.prueba_tramo:main",
+        f"relevo_odom = {PKG}.relevo_odom:main",
     ]},
 )

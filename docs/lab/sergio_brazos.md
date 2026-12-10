@@ -11,7 +11,7 @@ movimiento, y los tres casos del reto (E1 solo deja, E2/E3 cambian, E4 solo reti
 | Paso | Qué | Listo cuando |
 |---|---|---|
 | 1 | Abrir su JupyterLab, correr tus celdas **sin** `main(mc, cap)` | `mc` y `cap` existen, el visor muestra la cámara |
-| 2 | `T_BASE_CAM` de **ese** brazo: `calibrar_T_base_cam(mc, cap, n_puntos=8)` | Error medio < 10 mm. Cada brazo tiene su cámara montada distinto: no copiar la T de otro |
+| 2 | `T_BASE_CAM`: suponemos que los 4 brazos son iguales. Usar tu `T_BASE_CAM` actual (o calibrar **un** brazo con `calibrar_T_base_cam(mc, cap, n_puntos=8)`) y copiarla a los otros 3 | Error medio < 10 mm en el calibrado. **Adicional:** si en el paso 5 un brazo no acierta al cubo, calibrar ese brazo por separado |
 | 3 | Revisar `POSE_MONITOREO`: con el carrito parado en la cruz, el tag del cubo en la cuna se ve en el visor | Se ve el cubo entero |
 | 4 | `ANGULOS_ALMACEN` y `ANGULOS_DEJAR` para la mesa de esa estación | El brazo toma del almacén y suelta a un costado sin chocar |
 | 5 | Prueba de toma: carrito en la cruz, cubo en la cuna, `objetivo_garra(localizar_cubo(buscar_qr_estable(cap)[1]))` | x, y dentro del rango; el brazo baja al cubo sin tocar el carrito |
@@ -19,8 +19,9 @@ movimiento, y los tres casos del reto (E1 solo deja, E2/E3 cambian, E4 solo reti
 | 7 | En seco, sin MQTT: `cambio = crear_cambio(globals(), n=N)` y `cambio(PIEZA, (0, 0, 0))` con PIEZA = None (E1), "A" (E2), "B" (E3), "C" (E4) | Hace la secuencia completa y vuelve a monitoreo. **Medir el tiempo** |
 | 8 | Arrancar la estación: ver `estacion/brazo_mqtt/README.md` paso 5 | `est.estado()` dice conectado |
 
-**Cronometrar el paso 7 en cada brazo.** Si un cambio tarda más de 60 s, subir `VEL_MOV` y
-`VEL_MOV_FAST` o bajar `TIMEOUT_BUSQUEDA_QR`: con 4 vueltas son 16 cambios.
+**Cronometrar el paso 7 en cada brazo.** Mañana no importa que sea lento (el carrito espera hasta
+120 s por cambio); el tiempo sirve para acortarlo después, subiendo `VEL_MOV` y `VEL_MOV_FAST` o
+bajando `TIMEOUT_BUSQUEDA_QR`.
 
 ## Cuidado
 

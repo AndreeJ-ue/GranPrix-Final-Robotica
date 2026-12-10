@@ -18,7 +18,8 @@ Estado al 9 de diciembre de 2026. Plan del último día de laboratorio: [plan_la
 ## 2. Arquitectura
 
 ```
-                 MQTT (broker del curso 192.168.50.10, o el nuestro)
+        MQTT (broker en una PC del lab que hace de puente: cable a la red de los brazos y
+              Wi-Fi a la red del carrito; o el broker del curso si está disponible)
    ┌───────────────────────────────┬─────────────────────────────────────┐
    │                               │                                     │
  Race Control (pc-race)     Carrito (Pi5, ROS 2)                 Estaciones E1..E4 (JetCobot)
@@ -118,7 +119,7 @@ Launch: `banco.launch.py` (vueltas con estaciones simuladas, sin MQTT) y `carrer
 
 | Dónde | Cuántas | Cómo |
 |---|---|---|
-| Carrito (lógica, visión, contrato, puente, vigilante, piloto en el mundo simulado) | 131 | `cd carrito/capytown_carrito && python -m pytest -q test` |
+| Carrito (lógica, visión, contrato, puente, vigilante, piloto en el mundo simulado) | 135 | `cd carrito/capytown_carrito && python -m pytest -q test` |
 | Estación del brazo (`brazo_mqtt`) | 21 | `python -m pytest -q estacion/brazo_mqtt/tests` |
 | `app_equipo` | 16 | `cd estacion/app_equipo && python -m pytest -q tests` |
 | JetCobot virtual (Diego) | 67 | ver `estacion/jetcobot_virtual/LEEME.md` |
@@ -156,7 +157,7 @@ simulado con nuestro puente → 1 vuelta completa con las piezas correctas. Falt
 | Documento | Para qué |
 |---|---|
 | [plan_lab_10dic.md](plan_lab_10dic.md) | **Plan del último día**: niveles, pruebas físicas, red, qué hacer si algo falla |
-| [wsl/simon_race_control.md](wsl/simon_race_control.md), [wsl/diego_estaciones.md](wsl/diego_estaciones.md) | Ensayos en WSL antes del lab |
+| [wsl/simon_simulador.md](wsl/simon_simulador.md), [wsl/diego_estaciones.md](wsl/diego_estaciones.md) | Ensayos en WSL antes del lab |
 | [lab/sergio_brazos.md](lab/sergio_brazos.md), [lab/ernesto_medidas.md](lab/ernesto_medidas.md) | Tareas en el lab |
 | [lunes_carrito.md](lunes_carrito.md), [avance_7dic.md](avance_7dic.md) | Lo que pasó el 7 dic, con los números |
 | [fase1_vision.md](fase1_vision.md), [fase2_piloto.md](fase2_piloto.md), [fase5_puente.md](fase5_puente.md) | Diseño por fase |

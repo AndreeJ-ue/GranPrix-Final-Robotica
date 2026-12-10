@@ -151,6 +151,8 @@ class Estacion:
             time.sleep(1.0)
 
     def _mensaje(self, _cl, _u, m):
+        if getattr(m, "topic", t_estacion(self.n, "solicitud")) != t_estacion(self.n, "solicitud"):
+            return                                       # solo las solicitudes de esta estación
         try:
             s = json.loads(m.payload)
         except ValueError:
@@ -159,7 +161,7 @@ class Estacion:
         with self._lock:
             ok, motivo, datos = self.L.revisar(s if isinstance(s, dict) else {})
             if not ok:
-                self.log(f"E{self.n}: RECHAZO: {motivo}")
+                self.log(f"E{self.n}: RECHAZO: {motivo} | {str(m.payload)[:120]}")
                 if datos:
                     self.L.historial.append((time.time(), datos["equipo"], datos["pieza_trae"], False, motivo))
                     self.cl.publish(t_estacion(self.n, "resultado"),

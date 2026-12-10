@@ -18,29 +18,30 @@ grabado (bag + video) aunque después algo falle.
 | 4 | **Los 4 brazos reales** | Race Control cuenta 1 vuelta válida |
 | 5 | 4 brazos, **4 vueltas** (16 cambios) | Race Control cuenta 4 vueltas válidas |
 
-Si el día se acaba en el nivel 4 con 1 o 2 vueltas válidas, eso ya es la carrera integrada; el nivel 5
-depende sobre todo del tiempo de cada cambio del brazo (ver "Presupuesto de tiempo").
+**Primero cumplir, después acortar.** Mañana no se mira el tiempo máximo de la tanda: la meta es que
+las vueltas salgan válidas con los brazos. Acortar el tiempo es el paso siguiente (ver "Después: acortar
+el tiempo").
 
 ## Hoy en la noche (antes de ir)
 
 | Quién | Qué | Guía |
 |---|---|---|
-| Simón | Race Control + broker en WSL, 1 vuelta válida con carrito y estaciones simuladas | `docs/wsl/simon_race_control.md` |
-| Diego | Pruebas y ensayo de las 4 estaciones por MQTT; inventario de cubos | `docs/wsl/diego_estaciones.md` |
+| Simón | Nuestro paquete en el simulador ROS (WSL): 1 y 4 vueltas con `banco`, y las fallas (odometría congelada, tag que no se ve, bandera roja) | `docs/wsl/simon_simulador.md` |
+| Diego | Ensayo simulado (WSL) de las 4 estaciones por MQTT; inventario de cubos | `docs/wsl/diego_estaciones.md` |
 | Sergio | Leer `docs/lab/sergio_brazos.md` y `estacion/brazo_mqtt/cambio_sergio.py`: ¿falta algo de su código? | — |
 | Ernesto | Imprimir la hoja de medidas | `docs/lab/ernesto_medidas.md` |
-| Andreé | Cargar las baterías del carrito. Llevar en la laptop `Descargas\eq05_carrito.tar.gz` (paquete del 9 dic, 131 pruebas) | — |
+| Andreé | Cargar las baterías del carrito. Llevar en la laptop `Descargas\eq05_carrito.tar.gz` (paquete del 9 dic). Llevar en un USB el instalador de **Mosquitto para Windows** (mosquitto.org) por si la PC del lab no tiene internet | — |
 
-**Llevar:** batería cargada (y la de repuesto si hay), cable Ethernet (Pi ↔ switch del lab) y, si la
-laptop no tiene puerto, un adaptador USB-Ethernet; cinta métrica, cinta de pintor, transportador,
-los cubos A/B/C con su tag.
+**Llevar:** batería cargada (y la de repuesto si hay), un adaptador Wi-Fi USB (por si la PC del lab no
+tiene Wi-Fi), cable Ethernet, cinta métrica, cinta de pintor, transportador, los cubos A/B/C con su tag.
 
 ## Al llegar: 5 minutos con el profe
 
 1. ¿Están el broker (`192.168.50.10`) y Race Control del curso? ¿Usuario y clave para `carrito05`?
-2. ¿El carrito puede conectarse a la red del lab (cable a un switch o Wi-Fi del lab)?
+2. ¿Podemos usar una PC del lab como puente (su cable a la red de los brazos y su Wi-Fi al carrito),
+   instalarle un broker MQTT y abrir el puerto 1883 en su firewall?
 3. ¿Podemos correr nuestro código en los 4 brazos durante la prueba?
-4. ¿Cuánto dura la tanda? (La simulación supone 12 min.) ¿Se puede reponer el almacén a mano?
+4. ¿Se puede reponer el almacén del brazo a mano entre vueltas?
 5. IDs de los tags de las estaciones (¿1–4?).
 
 Anotar las respuestas aquí:
@@ -48,9 +49,9 @@ Anotar las respuestas aquí:
 | Pregunta | Respuesta |
 |---|---|
 | Broker / Race Control del curso | |
-| Carrito en la red del lab | |
+| PC del lab como puente | |
 | Nuestro código en los brazos | |
-| Duración de la tanda / reponer almacén | |
+| Reponer almacén | |
 | IDs de los tags | |
 
 ## Tres frentes en paralelo
@@ -87,7 +88,7 @@ ssh pi@10.42.0.1 'tar xzf eq05_carrito.tar.gz && bash eq05_carrito/instalar_eq05
 ssh pi@10.42.0.1 'bash /home/pi/yahboomcar_ws/eq05/liberar_eq05.sh'
 ```
 
-Criterio: `131 passed`, `/cmd_vel` con 0 publicadores, cámara libre, hora correcta. En **cada**
+Criterio: `135 passed`, `/cmd_vel` con 0 publicadores, cámara libre, hora correcta. En **cada**
 terminal del contenedor: `export ROS_DOMAIN_ID=20` y `source /root/yahboomcar_ws/eq05/entorno.sh`.
 
 ### C1 · Odometría propia (10 min)
@@ -157,7 +158,7 @@ Detalle en `docs/lab/sergio_brazos.md` y `estacion/brazo_mqtt/README.md`.
 | Bloque | Qué | Criterio |
 |---|---|---|
 | B0 | En cada brazo: JupyterLab abre, celdas de Sergio sin `main`, `mc` y `cap` existen; subir `estacion_brazo.py`, `cambio_sergio.py` y el `.whl` de paho | `import paho.mqtt` funciona |
-| B1 | `T_BASE_CAM` de cada brazo (`calibrar_T_base_cam`, 8 puntos) | Error medio < 10 mm |
+| B1 | `T_BASE_CAM`: los 4 brazos se suponen iguales. Se usa la de Sergio (o se calibra **uno**, 8 puntos) y se copia a los otros 3. Calibrar cada brazo por separado queda como adicional, solo si en B2 un brazo no acierta al cubo | Error medio < 10 mm en el brazo calibrado |
 | B2 | Con el carrito en la cruz (apagado o quieto): `POSE_MONITOREO` ve la cuna, `registrar_cuna`, y `cambio(...)` en seco con la pieza de esa estación | Secuencia completa sin chocar. **Tiempo** de cada cambio anotado |
 | B3 | `Estacion(n=N, broker=IP, simular=8.0).iniciar()` y luego con `cambio=crear_cambio(globals(), n=N)` | En `mosquitto_sub` aparece `granprix/estacion/N/estado` cada 1 s |
 
@@ -167,34 +168,56 @@ El brazo de E1 primero: es el del nivel 3.
 
 ## Frente red y Race Control (Simón + Ernesto)
 
-### R0 · Decidir la red (primeros 30 min)
+### R0 · El puente: una PC del lab (primeros 30 min)
 
-El carrito es un punto de acceso Wi-Fi (`10.42.0.1`); los brazos están en la red del lab. El broker tiene
-que ser alcanzable por **los dos**. Probar en este orden y quedarse con la primera que funcione:
+El carrito tiene su propio Wi-Fi (`10.42.0.1`) y los brazos están en la red del lab; la laptop no puede
+estar en las dos a la vez. Las PC del lab sí llegan a los brazos por cable. **El broker va en una PC
+del lab que esté en las dos redes:** cable a la red del lab (brazos) y Wi-Fi al carrito.
 
-| Opción | Cómo | Prueba |
-|---|---|---|
-| **A** · Broker y Race Control del curso | La Pi entra a la red del lab con un cable Ethernet al switch (su Wi-Fi sigue siendo el punto de acceso para la laptop) | En la Pi: `ping -c 3 192.168.50.10`; en un Jetson (celda): `import socket; socket.create_connection(("192.168.50.10", 1883), 2)` |
-| **B** · Broker y Race Control nuestros, en una laptop con dos redes | Laptop: Wi-Fi al carrito + cable (o 2.º adaptador) a la red del lab. `amqtt -c herramientas\broker_lan.yaml` y Race Control en **Windows** (no en WSL: el NAT no deja entrar). Abrir el puerto 1883 en el firewall | La Pi llega a la IP de la laptop en `10.42.0.x`; los Jetson a la IP de la laptop en la red del lab |
-| **C** · Todo en la red del lab | La Pi como cliente del Wi-Fi del lab (se pierde su punto de acceso: entrar por la IP que le dé el lab) | Igual que A, con el broker en la laptop |
-| **D** · Sin red común (último recurso) | `banco` en el carrito con `t_cambio` = tiempo del brazo; una persona lanza `cambio(...)` en el notebook cuando el carrito se detiene | No es la integración: solo demostración. Declararlo |
-
-Prueba de que el carrito llega al broker (en el contenedor):
-
-```bash
-python3 -c "import socket; socket.create_connection(('IP_DEL_BROKER', 1883), 2); print('broker OK')"
 ```
+ Carrito (Pi) ──Wi-Fi del carrito──┐                    ┌── red del lab (cable) ── JetCobot E1..E4
+                                   │                    │
+ Laptop (SSH, Race Control) ──Wi-Fi del carrito── PC DEL LAB: broker MQTT :1883
+```
+
+| Paso | Cómo | Prueba |
+|---|---|---|
+| 1 | La PC del lab sigue con su cable; su **Wi-Fi** se conecta a la red del carrito (la misma de la laptop). Sin Wi-Fi: adaptador USB | En la PC: `ipconfig` muestra dos IP: una de la red del lab y una `10.42.0.x`. `ping 10.42.0.1` responde |
+| 2 | Broker en la PC: Mosquitto para Windows (`listener 1883 0.0.0.0` y `allow_anonymous true` en `mosquitto.conf`) o `py -m pip install amqtt` y `amqtt -c herramientas\broker_lan.yaml` | `netstat -an \| findstr 1883` muestra `0.0.0.0:1883 LISTENING` |
+| 3 | Firewall de Windows en la PC: permitir entrada TCP 1883 (pide admin: preguntar al profe o al técnico) | — |
+| 4 | Desde el carrito (contenedor): `python3 -c "import socket; socket.create_connection(('IP_PC_10.42.0.x', 1883), 2); print('broker OK')"` | `broker OK` |
+| 5 | Desde un brazo (celda de su JupyterLab): `import socket; socket.create_connection(("IP_PC_RED_LAB", 1883), 2)` | Sin error |
+| 6 | Race Control en la **laptop** (en el Wi-Fi del carrito), apuntando al broker por la IP `10.42.0.x` de la PC (ver R1) | El tablero del juez dice `conectado al broker` |
+
+Anotar: **IP de la PC en la red del carrito** (para el carrito y Race Control) e **IP de la PC en la red
+del lab** (para los brazos). Son el mismo broker.
+
+| Si… | Entonces |
+|---|---|
+| La PC no tiene Wi-Fi ni hay adaptador | Laptop con cable a la red del lab (o adaptador USB-Ethernet) y Wi-Fi al carrito: la laptop hace de puente con el mismo procedimiento |
+| No dejan abrir el puerto en la PC | Igual que arriba, con la laptop |
+| No hay forma de juntar las redes | Opción D, último recurso: `banco` en el carrito con `t_cambio` = tiempo del brazo, y una persona lanza `cambio(...)` en el notebook cuando el carrito se detiene. No es la integración: solo demostración, y hay que declararlo |
 
 ### R1 · Race Control
 
-Con la opción A, el del profe. Con B/C, el nuestro (`docs/wsl/simon_race_control.md`), con
-`GRANPRIX_MQTT_HOST` = IP del broker. Tablero del juez en pantalla y `mosquitto_sub -h IP -t 'granprix/#' -v`
-abierto todo el tiempo.
+Si el profe tiene el suyo andando y nos deja usar su broker, se usa ese. Si no, el nuestro en la laptop
+(Windows, Python 3.12 o más; probado el 9 dic con Python 3.14):
+
+```powershell
+py -m venv $HOME\rc ; & $HOME\rc\Scripts\pip install .\vendor\granprix\pc-race paho-mqtt
+$env:GRANPRIX_MQTT_HOST="IP_PC_10.42.0.x"; $env:GRANPRIX_CONSOLA="0"; $env:GRANPRIX_API_PORT="8099"; & $HOME\rc\Scripts\pc-race
+```
+
+Tablero del juez: `http://127.0.0.1:8099` → crear tanda con el equipo 5 → carrera. En pantalla todo
+el tiempo, junto con un monitor del broker (`mosquitto_sub -h IP -t "granprix/#" -v`, o
+`amqtt_sub --url mqtt://IP:1883 -t "granprix/#"`).
 
 ### R2 · Estaciones simuladas en la laptop (para el nivel 2)
 
-```bash
-python estacion/brazo_mqtt/estaciones_simuladas.py --broker IP_DEL_BROKER --t-cambio 8
+En la laptop (Wi-Fi del carrito), con el broker por su IP `10.42.0.x`:
+
+```powershell
+py estacion\brazo_mqtt\estaciones_simuladas.py --broker IP_PC_10.42.0.x --t-cambio 8
 ```
 
 ---
@@ -206,7 +229,7 @@ python estacion/brazo_mqtt/estaciones_simuladas.py --broker IP_DEL_BROKER --t-ca
 En el carrito (ya sin `banco`):
 
 ```bash
-ros2 launch capytown_carrito carrera.launch.py broker:=IP_DEL_BROKER vueltas:=1
+ros2 launch capytown_carrito carrera.launch.py broker:=IP_PC_10.42.0.x vueltas:=1
 ```
 
 Si el broker del curso pide clave: antes, en esa terminal, `export GRANPRIX_MQTT_CLAVE=...` (la
@@ -231,20 +254,12 @@ Sin estaciones simuladas. Cubos: A en el almacén de E1, B en E2, C en E3. Crite
 
 ---
 
-## Presupuesto de tiempo
+## Después: acortar el tiempo
 
-Una vuelta ≈ 4 tramos (~25 s cada uno con giro, recta y acople) + 4 cambios del brazo.
-
-| Cambio del brazo | Vuelta | 4 vueltas |
-|---|---|---|
-| 10 s | ~140 s | ~9 min |
-| 30 s | ~220 s | ~15 min |
-| 60 s | ~340 s | ~23 min |
-
-Si la tanda es de 12 min, 4 vueltas piden cambios de menos de ~20 s. Con el tiempo real de B2 se
-decide: subir velocidades del brazo, o apuntar a 2–3 vueltas válidas.
-
----
+Recién con vueltas válidas. Una vuelta ≈ 4 tramos (~25 s cada uno con giro, recta y acople) + 4 cambios
+del brazo: con cambios de 60 s son ~6 min por vuelta. Lo que más acorta, en orden: velocidad del
+brazo (`VEL_MOV`, `VEL_MOV_FAST`) y su búsqueda del cubo (`TIMEOUT_BUSQUEDA_QR`, `FRAMES_QR_ESTABLE`);
+después `v` del carrito (0,10 → 0,15 m/s) y el acople.
 
 ## Si algo falla
 
