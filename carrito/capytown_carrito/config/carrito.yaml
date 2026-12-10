@@ -25,7 +25,7 @@ piloto:
     w_giro_min: 0.25     # rad/s: zona muerta del giro en el sitio (~0,2 medida en RC-1)
     tol_giro_grados: 8.0   # 10 dic: con 2° se pasaba 12° (el carrito tarda ~0,5 s en parar); el resto,
                            # a pulsos mirando el tag
-    t_intercambio: 120.0 # s esperando al brazo real (el cambio de Sergio tarda mucho más que 12 s)
+    t_intercambio: 300.0 # s esperando al brazo real; 10 dic: 120 -> 300, cabe un intento fallido y el cambio a mano
     acople_suave: true   # 7 dic: acople a 0,07 m/s y 0,4 rad/s como máximo, alineación final a pulsos
                          # (el carrito real tarda en responder: con las ganancias de antes oscilaba)
     rumbo_vision: false  # 7 dic: la cámara no ve el giro con el tag de 6 cm (lo lee "de frente"):

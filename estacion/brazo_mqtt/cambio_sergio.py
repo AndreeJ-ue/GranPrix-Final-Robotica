@@ -94,7 +94,13 @@ def crear_cambio(g, n):
 
     def sacar_de_la_cuna():
         """Toma el cubo de la cuna (cámara) y lo deja a un costado. Devuelve dónde estaba."""
-        obj = _ver_cubo(g)
+        try:
+            obj = _ver_cubo(g)
+        except ErrorBrazo:
+            # sin cámara o sin ver el tag: la posición enseñada a mano, si la hay (arranque_brazo.py)
+            if not os.path.exists(ARCHIVO_CUNA.format(n=n)):
+                raise
+            obj = _cuna(n)
         if not g["recoger_cubo"](mc, obj):
             soltar()
             g["ir_a_pose_monitoreo"](mc)
