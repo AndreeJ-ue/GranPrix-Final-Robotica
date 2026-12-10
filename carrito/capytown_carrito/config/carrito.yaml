@@ -9,11 +9,13 @@
 
 piloto:
   ros__parameters:
-    vueltas: 4
+    # `vueltas` lo pone el launch (vueltas:=N, por defecto 4). Aquí NO: un valor en la sección de un
+    # nodo manda sobre el del launch (10 dic: con vueltas:=1 el carrito siguió de largo)
     v: 0.10          # m/s (máximo del reto 0,20)
     w: 0.5           # rad/s (máximo 0,8)
     alpha: 0.35      # paso de calibración
-    pre_dock: 0.15   # m antes de la cruz donde termina el lazo abierto; el resto lo guía el tag
+    pre_dock: 0.35   # m antes de la cruz donde termina el lazo abierto; el resto lo guía el tag
+                     # (10 dic: 0.15 -> 0.35, para corregir el desvío lateral con espacio)
     cd_inicial: 1.0  # escalas al arrancar: poner las que dejó el calentamiento
     ca_inicial: 0.82  # 7 dic: giro real ~74° de 90° comandados (odometría y piso coinciden)
     rate: 30.0
@@ -21,13 +23,25 @@ piloto:
     giro_odom: true      # 7 dic: giro cerrado con /odom (RC-0/RC-1). La IMU da 0 en x, y, z: no se usa
     kp_giro: 1.5
     w_giro_min: 0.25     # rad/s: zona muerta del giro en el sitio (~0,2 medida en RC-1)
-    tol_giro_grados: 2.0
+    tol_giro_grados: 8.0   # 10 dic: con 2° se pasaba 12° (el carrito tarda ~0,5 s en parar); el resto,
+                           # a pulsos mirando el tag
     t_intercambio: 120.0 # s esperando al brazo real (el cambio de Sergio tarda mucho más que 12 s)
     acople_suave: true   # 7 dic: acople a 0,07 m/s y 0,4 rad/s como máximo, alineación final a pulsos
                          # (el carrito real tarda en responder: con las ganancias de antes oscilaba)
     rumbo_vision: false  # 7 dic: la cámara no ve el giro con el tag de 6 cm (lo lee "de frente"):
                          # el tag da la posición; el rumbo sale de /odom, corregido en cada tramo
                          # con la dirección real del recorrido. Al inicio: carrito ALINEADO en E1
+    # 10 dic: entrada "por línea" (rumbo acotado a 14°). El control polar se pasaba 54° y perdía el tag
+    # 10 dic: guiarse por la dirección del tag, no por el rumbo de la odometría (ver Parametros.apuntar)
+    apuntar: true
+    reintentos: 3
+    lado: 1.5                # m entre cruces: estimado con la cámara (tag 2 a 1,9 m de E1). CONFIRMAR con cinta
+    acople_linea: true
+    frac_listo: 0.9          # pide el pit a <= 3,6 cm y 5,4° (la estación acepta 4 cm y 6°)
+    dist_max_tag: 0.8        # m de la cruz: más lejos es otro tag con el mismo ID
+    t_aproximacion: 25.0     # s máximos de la entrada guiada por el tag
+    t_acoplando: 60.0        # s máximos acoplando, con reintentos
+    tag_x: 0.40              # m de la cruz al tag: IGUAL que docks T[0] en vision.yaml
     w_rumbo_max: 0.15    # rad/s máximo de esa corrección
     topico_imu: "/imu"   # verificar en el carrito: ros2 topic list | grep imu
 
@@ -50,8 +64,7 @@ vision_tag:
 
 puente_web:
   ros__parameters:
-    broker: "192.168.50.10"
-    puerto_mqtt: 1883
+    # `broker` y `puerto_mqtt` los pone carrera.launch.py (broker:=IP). Aquí NO: taparían al launch
     usuario: ""        # vacío = carritoNN; la clave va en la variable GRANPRIX_MQTT_CLAVE
     puerto_http: 8080
     token_http: ""     # si no está vacío, los POST del tablero piden la cabecera X-Token

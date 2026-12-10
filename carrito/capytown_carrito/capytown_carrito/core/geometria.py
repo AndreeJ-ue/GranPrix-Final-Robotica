@@ -7,6 +7,16 @@ import math
 
 DOCKS = {1: (0.40, 0.40), 2: (2.40, 0.40), 3: (2.40, 2.40), 4: (0.40, 2.40)}
 LADO = 2.0   # m entre docks consecutivos
+
+
+def fijar_lado(lado: float):
+    """Distancia real entre cruces (10 dic: la pista parece de 1,5 m y no de 2,0)."""
+    global LADO
+    LADO = float(lado)
+    a, b = 0.40, 0.40 + LADO
+    DOCKS.update({1: (a, a), 2: (b, a), 3: (b, b), 4: (a, b)})
+
+
 RUMBO_LLEGADA = {1: -math.pi / 2, 2: 0.0, 3: math.pi / 2, 4: math.pi}
 SIGUIENTE = {1: 2, 2: 3, 3: 4, 4: 1}
 

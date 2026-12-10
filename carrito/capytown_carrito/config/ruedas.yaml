@@ -1,0 +1,11 @@
+# Odometría de /odom_eq05 (la lee odom_corrector, lanzado por banco y carrera).
+# Parte de la calibración de RC-0 (r = 0.03076, b_eff = 0.2106) y cambia solo b_eff: el 10 dic, en el
+# piso del lab, /odom contaba un 21 % de más al girar (355.4° contra 293° medidos en 4 giros).
+#   b_eff nuevo = b_eff * giro de la odometría / giro real = 0.2106 * 355.4 / 293 = 0.2555
+# Comprobado con 0.2555: una tanda de 4 giros parejos (sin medir) y dos medidos: 97° y 89°.
+/**:
+  ros__parameters:
+    wheel_radius: 0.03076
+    wheel_separation: 0.2555
+    firmware_wheel_radius: 0.0325      # lo que asume el ESP32: no tocar
+    firmware_wheel_separation: 0.2400

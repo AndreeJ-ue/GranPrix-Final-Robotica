@@ -42,6 +42,17 @@ class Acople:
     # bajo ~0,2 rad/s. Girando continuo con el mínimo, se pasa de la banda y oscila. Con pulsos: gira
     # lo que falta a w_min_giro y se queda quieto `pausa_giro` s a que llegue la medición nueva.
     pausa_giro: float = 0.0      # s (0 = giro continuo, como antes)
+    # Entrada "por línea" (10 dic). El control polar, cerca de la cruz y con 3-6 cm de error lateral,
+    # pide girar hacia un lado a tope; el carrito real responde con ~0,4 s de retardo, se pasó 54° y
+    # perdió el tag. Aquí el rumbo pedido queda acotado a `th_max` y baja con el error lateral, como
+    # la retención de rumbo de la recta (que en el carrito real sí es estable: 0,4 cm en 2 m).
+    linea: bool = False
+    k_y: float = 4.0             # rad de rumbo por m de error lateral
+    th_max: float = math.radians(14)
+    k_th: float = 2.0            # rad/s por rad de error de rumbo
+    w_linea: float = 0.30        # rad/s máximo en marcha
+    v_min: float = 0.04
+    tol_y: float = 0.02          # m de error lateral con el que se acepta llegar a la cruz
     ahora: float = 0.0           # lo fija el piloto antes de cada comando
     fase: str = ""
     _pulso_hasta: float = -1.0
@@ -55,6 +66,8 @@ class Acople:
     def comando(self, rel):
         """(v, w) para llevar el carrito desde `rel` al origen del dock."""
         x, y, th = rel
+        if self.linea:
+            return self._comando_linea(x, y, th)
         if math.hypot(x, y) <= self.pos_giro and self.fase != "ATRAS":
             # ya en posición: solo alinear el rumbo girando en el sitio (el control polar deja
             # a veces 3-4° de giro; visto en la carrera simulada, E2 quedó a 1,8 cm y 3,7°)
@@ -95,6 +108,42 @@ class Acople:
         return (max(-self.v_max, min(self.v_max, v)),
                 max(-self.w_max, min(self.w_max, w)))
 
+    def _pulso(self, th):
+        """w para alinear el rumbo en el sitio, a pulsos (ver pausa_giro)."""
+        if abs(th) <= self.tol_fin_ang:
+            return 0.0
+        w = math.copysign(max(self.w_min_giro, min(self.w_max, self.k_giro * abs(th))), -th)
+        if self.pausa_giro <= 0.0:
+            return w
+        if self.ahora < self._pulso_hasta:
+            return self._w_pulso
+        if self.ahora < self._quieto_hasta:
+            return 0.0
+        self._w_pulso, self._pulso_hasta = w, self.ahora + min(0.6, max(0.12, abs(th) / abs(w)))
+        self._quieto_hasta = self._pulso_hasta + self.pausa_giro
+        return w
+
+    def _comando_linea(self, x, y, th):
+        atras = min(self.retroceso_max, max(self.retroceso, self.pendiente * abs(y)))
+        if not self.fase:
+            en_cruz = abs(x) <= 0.015 and abs(y) <= self.tol_y
+            self.fase = "GIRO" if en_cruz else ("ATRAS" if x > -atras else "ADELANTE")
+        if self.fase == "ADELANTE" and x >= -0.008:
+            self.fase = "GIRO" if abs(y) <= self.tol_y and x <= 0.02 else "ATRAS"
+        elif self.fase == "ATRAS" and x <= -atras:
+            self.fase = "ADELANTE"
+        elif self.fase == "GIRO" and (abs(y) > 1.5 * self.tol_y or abs(x) > 0.03):
+            self.fase = "ATRAS"
+        if self.fase == "GIRO":
+            return 0.0, self._pulso(th)
+        if self.fase == "ATRAS":
+            v, th_des = -self.v_max, 0.0
+        else:
+            v = max(self.v_min, min(self.v_max, -self.k_rho * x))
+            th_des = max(-self.th_max, min(self.th_max, -self.k_y * y))
+        w = max(-self.w_linea, min(self.w_linea, self.k_th * wrap(th_des - th)))
+        return v, w
+
     @staticmethod
     def listo(rel, tol_pos=TOL_POS * 0.6, tol_ang=TOL_ANG * 0.6) -> bool:
         """Aceptable para pedir el pit: más estricto que la regla (4 cm, 6°) para no quedar al borde."""
@@ -104,6 +153,8 @@ class Acople:
         """Dónde se detiene la maniobra: bastante más adentro que `listo`. Con un solo umbral el
         carrito frenaba justo en el borde y el ruido de la medición lo sacaba (FALLA en 2 de 5
         carreras simuladas)."""
+        if self.linea and tol_pos is None and tol_ang is None:
+            return self.fase == "GIRO" and abs(rel[2]) <= self.tol_fin_ang and abs(rel[1]) <= 1.5 * self.tol_y
         tol_pos = self.tol_fin_pos if tol_pos is None else tol_pos
         tol_ang = self.tol_fin_ang if tol_ang is None else tol_ang
         return math.hypot(rel[0], rel[1]) <= tol_pos and abs(rel[2]) <= tol_ang

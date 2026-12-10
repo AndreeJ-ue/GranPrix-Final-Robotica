@@ -148,7 +148,8 @@ class VisionTag(Node):
         if self.medidores is None:
             self._armar(gris.shape[1], gris.shape[0])
         det = detectar(gris)
-        res = cv.medir_cualquier_dock(self.medidores, gris, detecciones=det)
+        medidos = cv.medir_docks(self.medidores, gris, det)
+        res = medidos[0] if medidos else None
         ms = (time.perf_counter() - t0) * 1000
         estado = {"ms": round(ms, 1), "descartes": self.descartes,
                   "ids_detectados": [int(i) for i, _ in det]}
@@ -159,13 +160,14 @@ class VisionTag(Node):
             estado.update(id=None, descartes=self.descartes)
             self.pub_estado.publish(String(data=json.dumps(estado)))
             return det, None
+        for n, (px, py, pth), _ in medidos:             # el piloto usa solo el del dock al que va
+            out = PoseStamped()
+            out.header.stamp = stamp
+            out.header.frame_id = f"dock{n}"
+            out.pose.position.x, out.pose.position.y = px, py
+            out.pose.orientation.z, out.pose.orientation.w = math.sin(pth / 2), math.cos(pth / 2)
+            self.pub.publish(out)
         dock, (dx, dy, dth), err = res
-        out = PoseStamped()
-        out.header.stamp = stamp
-        out.header.frame_id = f"dock{dock}"
-        out.pose.position.x, out.pose.position.y = dx, dy
-        out.pose.orientation.z, out.pose.orientation.w = math.sin(dth / 2), math.cos(dth / 2)
-        self.pub.publish(out)
         estado.update(id=dock, err_px=round(err, 3), dx_cm=round(dx * 100, 2), dy_cm=round(dy * 100, 2),
                       dth_deg=round(math.degrees(dth), 2))
         self.pub_estado.publish(String(data=json.dumps(estado)))

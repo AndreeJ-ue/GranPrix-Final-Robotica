@@ -30,6 +30,7 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Imu
 
 QUIETO = 2.0          # s para estimar el sesgo del giróscopo
+ESPERA_ODOM = 10.0    # s máximos esperando la primera odometría
 
 
 def _yaw(q):
@@ -60,6 +61,7 @@ class PruebaTramo(Node):
         self.create_subscription(Odometry, gp("topico_odom"), self.on_odom, 20)
         self.create_subscription(Imu, gp("topico_imu"), self.on_imu, qos_profile_sensor_data)
         self.odom = self.odom0 = None
+        self.t_odom = None
         self.n_imu, self.suma_wz, self.sesgo = 0, 0.0, 0.0
         self.yaw, self.t_imu = 0.0, None
         self.t0 = time.time()
@@ -82,6 +84,11 @@ class PruebaTramo(Node):
         self.t_imu = t
 
     def tick(self):
+        # al arrancar, ROS puede tardar más de 2 s en encontrar los tópicos: esperar a la odometría
+        if self.fase == "quieto" and self.odom is None and time.time() - self.t0 < ESPERA_ODOM:
+            return
+        if self.fase == "quieto" and self.t_odom is None:
+            self.t_odom = self.t0 = time.time()      # los 2 s quieto cuentan desde la primera odometría
         t = time.time() - self.t0
         cmd = Twist()
         if self.fase == "quieto" and t >= QUIETO:

@@ -28,7 +28,7 @@ from . import contrato
 from .acople import Acople
 from .calibracion import Calibrador
 from .fsm import Estado, Maquina
-from .geometria import SIGUIENTE, componer, error_dock, pose_dock, relativa, wrap
+from .geometria import SIGUIENTE, TOL_ANG, TOL_POS, componer, error_dock, pose_dock, relativa, wrap
 from .planificador import perfil, planear
 from .vigilancia import PAUSA_PILOTO
 from .vision import promediar
@@ -74,6 +74,21 @@ class Parametros:
     # cubo con la cámara, sacarlo, dejarlo, tomar otro y ponerlo) tarda bastante más que los 12 s
     # pensados para el supervisor del curso. Pasado esto el carrito da FALLA.
     t_intercambio: float = 12.0
+    # 10 dic: "apuntar al tag". La odometría no da un rumbo fiable (al girar en marcha cree girar
+    # bastante más de lo real: terminó 14° desviado y a 40 cm de E2). El tag se ve desde 1,9 m, justo
+    # después del giro: se usa su dirección y distancia, sin rumbo. Gira con /odom, centra el tag en
+    # el sitio a pulsos, avanza hacia él y para a tag_en_dock[0]. El tag perdido se busca girando.
+    apuntar: bool = False
+    k_beta_tag: float = 1.2             # rad/s por rad de dirección al tag
+    w_tag: float = 0.25                 # rad/s máximo en marcha
+    edad_visto: float = 0.45            # s: la última lectura sirve para guiar
+    tol_apuntar: float = math.radians(4.0)
+    v_acople: float = 0.08
+    acople_linea: bool = False          # entrada por línea (ver Acople.linea)
+    dist_max_tag: float = 0.8           # m de la cruz: una lectura más lejana es otro tag con el mismo ID
+                                        # (10 dic: vio un "1" a 2,3 m y la pose saltó hasta allá)
+    frac_listo: float = 0.6             # fracción de la tolerancia del contrato (4 cm, 6°) con la que pide el pit
+    t_acoplando: float = 20.0           # s máximos en ACOPLANDO
     # Filtro de saltos de /odom (7 dic: en el carrito /odom saltó -15 m y +54° en una recta de 2 m).
     # Entre dos mensajes (11-20 Hz) el carrito avanza ~1 cm y gira ~4°: un paso mayor es un salto y
     # se descarta; la pose sigue desde ahí con los incrementos buenos.
@@ -124,6 +139,9 @@ class LogicaPiloto:
         if self.p.acople_suave:
             for k, v in ACOPLE_SUAVE.items():
                 setattr(self.acople, k, v)
+        self.acople.linea = self.p.acople_linea
+        if self.p.acople_linea:
+            self.acople.pendiente, self.acople.v_max = 5.0, 0.08
         self.dock = 1                       # dock donde está o hacia el que va
         self.vuelta = 1
         self.pieza: Optional[str] = None
@@ -141,7 +159,13 @@ class LogicaPiloto:
         self.map_odom: Pose = (0.0, 0.0, 0.0)
         self.lecturas: List[Tuple[float, Pose, Pose]] = []     # (t de la foto, rel en el dock, odom en ese instante)
         self.hist_odom: List[Tuple[float, Pose]] = []          # (t, pose_odom) de los últimos ~2 s
-        self.tags_descartados = {"vieja": 0, "sin_odom": 0}
+        self.tags_descartados = {"vieja": 0, "sin_odom": 0, "lejos": 0}
+        self.visto: Optional[tuple] = None          # (t, px, py): tag en el marco del carrito
+        self.sub = "giro"                           # NAVEGANDO con apuntar: giro | apunta | recta
+        self.t_sub = 0.0
+        self.pulso = (0.0, -1.0, -1.0)              # (w, gira hasta, quieto hasta)
+        self.yaw_recta: Optional[float] = None
+        self.busca_n = 0
         self.t_usada = -1.0
         self.odom_fin_lazo: Optional[Pose] = None
         self.tramo = None
@@ -237,6 +261,11 @@ class LogicaPiloto:
         fallar el acople). La odometría que se le asocia es la del instante de la foto."""
         if dock != self.dock or self.pose_odom is None:
             return
+        if self.p.apuntar:
+            return self._tag_apuntar(t, rel, ahora)
+        if math.hypot(rel[0], rel[1]) > self.p.dist_max_tag:
+            self.tags_descartados["lejos"] += 1
+            return
         if ahora is not None and not -0.05 <= ahora - t <= self.p.edad_max_tag:
             self.tags_descartados["vieja"] += 1
             return
@@ -248,6 +277,24 @@ class LogicaPiloto:
             rel = self._rel_con_rumbo_odom(dock, rel, od)
         self.lecturas.append((t, rel, od))
         del self.lecturas[:-20]
+
+    def _tag_apuntar(self, t: float, rel: Pose, ahora: Optional[float]):
+        if ahora is not None and not -0.05 <= ahora - t <= self.p.edad_max_tag:
+            self.tags_descartados["vieja"] += 1
+            return
+        tx, ty = self.p.tag_en_dock
+        c, s = math.cos(rel[2]), math.sin(rel[2])
+        ex, ey = tx - rel[0], ty - rel[1]
+        px, py = c * ex + s * ey, -s * ex + c * ey          # tag en el marco del carrito (medido)
+        lejos = math.hypot(px, py)
+        if lejos > (2.6 if self.fsm.estado is Estado.NAVEGANDO else tx + self.p.dist_max_tag):
+            self.tags_descartados["lejos"] += 1
+            return
+        self.visto, self.busca_n = (t, px, py), 0
+        if lejos <= tx + self.p.dist_max_tag:
+            # sin rumbo: quien mira al tag está de frente al dock (th = 0)
+            self.lecturas.append((t, (tx - px, ty - py, 0.0), self._odom_en(t) or self.pose_odom))
+            del self.lecturas[:-20]
 
     def _rel_con_rumbo_odom(self, dock: int, rel: Pose, od: Pose) -> Pose:
         """Misma posición del tag vista desde el carrito, con el rumbo de map->odom (o 0 al inicio)."""
@@ -270,10 +317,17 @@ class LogicaPiloto:
             b = componer(self.map_odom, od)
             if math.hypot(b[0] - sx, b[1] - sy) > 0.8:
                 ang_b = math.atan2(b[1] - sy, b[0] - sx)
-                d = 0.0
-                for _ in range(4):
+                # 10 dic: antes se iteraba d = f(d), que DIVERGE (y salía con el signo al revés) si el
+                # tag está más lejos que lo recorrido: con el tag a 1 m ya pasaba. f(d) - d es
+                # decreciente, así que se busca su cero por bisección.
+                lo, hi = -math.radians(15), math.radians(15)
+                for _ in range(20):
+                    d = (lo + hi) / 2
                     m = componer(pose_dock(dock), con(th + d))
-                    d = wrap(math.atan2(m[1] - sy, m[0] - sx) - ang_b)
+                    if wrap(math.atan2(m[1] - sy, m[0] - sx) - ang_b) > d:
+                        lo = d
+                    else:
+                        hi = d
                 self.delta_rumbo = max(-math.radians(10), min(math.radians(10), d))
                 self.correcciones_rumbo.append(round(math.degrees(self.delta_rumbo), 2))
                 self.corregir_rumbo_tramo = False
@@ -409,6 +463,8 @@ class LogicaPiloto:
                 self.pit = RegistroPit(self.vuelta, self.dock, t)
         elif e is Estado.NAVEGANDO and self._llego_a_cola(t):
             self._a_cola(t, en_cruz=False)
+        elif e is Estado.NAVEGANDO and self.p.apuntar:
+            v, w = self._navegar(t, msgs)
         elif e is Estado.NAVEGANDO:
             w_giro = self._giro_odom(t)
             if self.giro_sin_odom:
@@ -423,7 +479,7 @@ class LogicaPiloto:
                     w = self._rumbo()
             if t - self.t_tramo >= self.tramo.t_previsto:
                 self.pit = RegistroPit(self.vuelta, self.dock, t)
-                self.fsm.ir(Estado.ACOPLANDO, t, "fin del lazo abierto")
+                self.fsm.ir(Estado.ACOPLANDO, t, "fin del lazo abierto", limite=self.p.t_acoplando)
                 self.modo, self.t_modo, self.t_usada = "aproximando", t, t
                 self.odom_fin_lazo = self.pose_odom
                 self.acople.reiniciar()
@@ -474,6 +530,96 @@ class LogicaPiloto:
             self.chequeo_giro = (t, yaw)
         return math.copysign(min(self.p.w, max(self.p.w_giro_min, self.p.kp_giro * abs(err))), err)
 
+    # ---------------------------------------------------------------- apuntar al tag (10 dic)
+
+    def _tag_fresco(self, t) -> Optional[Tuple[float, float]]:
+        """(px, py) del tag del dock destino si se vio hace poco."""
+        if self.visto is None or t - self.visto[0] > self.p.edad_visto:
+            return None
+        return self.visto[1], self.visto[2]
+
+    def _pulsar(self, t, err, quieto=0.7) -> float:
+        """w para girar `err` en el sitio a pulsos: gira, se queda quieto a que llegue la medición."""
+        w, hasta, espera = self.pulso
+        if t < hasta:
+            return w
+        if t < espera or err == 0.0:
+            return 0.0
+        w = math.copysign(0.35, err)
+        hasta = t + min(0.8, max(0.15, abs(err) / 0.35))
+        self.pulso = (w, hasta, hasta + quieto)
+        return w
+
+    def _recortar(self, w):
+        return max(-self.p.w_tag, min(self.p.w_tag, w))
+
+    def _navegar(self, t, msgs):
+        visto = self._tag_fresco(t)
+        beta = math.atan2(visto[1], visto[0]) if visto else None
+        if self.sub == "giro":
+            w = self._giro_odom(t)
+            if self.giro_sin_odom:
+                self.giro_sin_odom = False
+                self._falla(t, "giro sin respuesta de /odom (¿se cortó el ESP32?)", msgs)
+                return 0.0, 0.0
+            if w is not None:
+                return 0.0, w
+            self.sub, self.t_sub, self.pulso = "apunta", t, (0.0, t, t + 0.8)
+            return 0.0, 0.0
+        if self.sub == "apunta":
+            if t < self.pulso[2]:
+                return 0.0, self._pulsar(t, 0.0)
+            err = beta if beta is not None else wrap(self.yaw_inicio_odom + self.tramo.phi - self.pose_odom[2])
+            if abs(err) > self.p.tol_apuntar and t - self.t_sub < 10.0:
+                return 0.0, self._pulsar(t, err)
+            self.sub, self.yaw_recta = "recta", self.pose_odom[2] + (beta or 0.0)
+            self.t_tramo = t - self.tramo.t_giro
+        if visto:
+            self.yaw_recta = self.pose_odom[2] + beta
+            w = self._recortar(self.p.k_beta_tag * beta)
+            llego = visto[0] <= self.p.tag_en_dock[0] + self.p.pre_dock
+        else:
+            w = max(-self.p.w_rumbo_max, min(self.p.w_rumbo_max,
+                    self.p.k_rumbo * wrap(self.yaw_recta - self.pose_odom[2])))
+            llego = t - self.t_tramo >= self.tramo.t_previsto
+        if llego:
+            self.pit = RegistroPit(self.vuelta, self.dock, t)
+            self.fsm.ir(Estado.ACOPLANDO, t, "tag a la vista" if visto else "fin del lazo abierto",
+                        limite=self.p.t_acoplando)
+            self.modo, self.t_modo, self.t_usada, self.busca_n = "aproximando", t, t, 0
+            self.odom_fin_lazo = self.pose_odom
+            return self._aproximar(t, msgs)
+        return self.p.v, w
+
+    def _aproximar(self, t, msgs):
+        """Hacia el tag hasta tag_en_dock[0], y centrado en el sitio. Si no se ve, lo busca girando."""
+        visto = self._tag_fresco(t)
+        if visto is None:
+            desde = max(self.t_modo, self.visto[0] if self.visto else self.t_modo)
+            if t - desde < 1.0 or t < self.pulso[1]:
+                return 0.0, self.pulso[0] if t < self.pulso[1] else 0.0
+            if t < self.pulso[2]:
+                return 0.0, 0.0
+            lado = 1.0 if (self.visto is None or self.visto[2] >= 0) else -1.0
+            patron = [lado] * 4 + [-lado] * 8 + [lado] * 4            # ±30° por pulsos de ~8°
+            if self.busca_n >= len(patron):
+                self.busca_n = 0
+                self._reintentar(t, msgs, "no se ve el tag")
+                return 0.0, 0.0
+            self.busca_n += 1
+            return 0.0, self._pulsar(t, patron[self.busca_n - 1] * math.radians(8), quieto=0.8)
+        px, py = visto
+        ex, beta = px - self.p.tag_en_dock[0], math.atan2(py, px)
+        if ex > 0.012:
+            return min(self.p.v_acople, max(0.04, 0.8 * ex)), self._recortar(self.p.k_beta_tag * beta)
+        if ex < -0.03:
+            return -0.05, 0.0
+        if t < self.pulso[2] or abs(py) > 0.018:
+            return 0.0, self._pulsar(t, beta)
+        self.modo, self.t_modo = "midiendo", t
+        self.lecturas.clear()
+        return 0.0, 0.0
+
     def _yaw_rumbo(self):
         """(rumbo actual, rumbo al empezar el tramo) de la fuente de la retención: /odom o IMU."""
         if self.p.giro_odom:
@@ -504,7 +650,7 @@ class LogicaPiloto:
 
     def _a_medir(self, t, estado, motivo):
         if self.fsm.estado is not estado:
-            self.fsm.ir(estado, t, motivo)
+            self.fsm.ir(estado, t, motivo, limite=self.p.t_acoplando if estado is Estado.ACOPLANDO else None)
         self.modo, self.t_modo = "midiendo", t
         self.lecturas.clear()
 
@@ -542,6 +688,8 @@ class LogicaPiloto:
             msgs.append(("calibracion", (self.cal.cd, self.cal.ca)))
 
     def _acoplando(self, t, msgs):
+        if self.p.apuntar and self.modo == "aproximando":
+            return self._aproximar(t, msgs)
         if self.modo == "aproximando":
             nuevas = [x for x in self.lecturas if x[0] > self.t_usada]
             if nuevas:
@@ -575,7 +723,7 @@ class LogicaPiloto:
         msgs.append(("medicion", (self.dock, rel)))
         e_pos, e_ang = math.hypot(rel[0], rel[1]), rel[2]
         self._llegada(medida, 0.0, msgs)
-        if Acople.listo(rel):
+        if Acople.listo(rel, TOL_POS * self.p.frac_listo, TOL_ANG * self.p.frac_listo):
             if self.dock == 1 and self.t_inicio_vuelta is None:
                 self.t_inicio_vuelta = t                                       # la vuelta empieza antes de la solicitud en E1
             if self.pit is not None:
@@ -597,8 +745,8 @@ class LogicaPiloto:
             self.pit.reintentos = self.reintentos
         msgs.append(("evento", contrato.evento_pit(self.p.equipo, self.dock, "reintento", ts=t)))
         if self.fsm.estado is not Estado.ACOPLANDO:
-            self.fsm.ir(Estado.ACOPLANDO, t, motivo)
-        if motivo == "no se ve el tag":
+            self.fsm.ir(Estado.ACOPLANDO, t, motivo, limite=self.p.t_acoplando)
+        if motivo == "no se ve el tag" and not self.p.apuntar:
             self.modo, self.t_modo = "midiendo", t          # TODO: girar ±10° buscándolo
             self.lecturas.clear()
         else:                                               # misma entrada guiada por el tag
@@ -661,7 +809,9 @@ class LogicaPiloto:
         self.yaw_inicio_odom, self.giro_hecho = self.pose_odom[2], not self.p.giro_odom
         self.chequeo_giro = None
         self.lecturas.clear()
-        self.fsm.ir(Estado.NAVEGANDO, t, f"hacia E{sig}", limite=1.5 * self.tramo.t_previsto + 2.0)
+        self.visto, self.sub, self.pulso = None, "giro", (0.0, -1.0, -1.0)
+        self.fsm.ir(Estado.NAVEGANDO, t, f"hacia E{sig}",
+                    limite=1.5 * self.tramo.t_previsto + (14.0 if self.p.apuntar else 2.0))
 
     # ================================================================ cola (estación compartida)
 

@@ -135,7 +135,7 @@ def test_tanda_completa_con_latencia_de_camara():
     assert r["estado"] == "FIN", L.motivo_falla
     assert r["validas"] == [True] * 4
     assert max(p.e_pos_despues for p in L.pits) < 0.024
-    assert L.tags_descartados == {"vieja": 0, "sin_odom": 0}
+    assert not any(L.tags_descartados.values())
     assert sum(p.reintentos for p in L.pits) == 0             # con la odometría de llegada: 42 en 8 tandas
 
 
@@ -322,3 +322,52 @@ def test_acople_suave_con_retardo_del_carrito_real(semilla):
     assert simular(LogicaPiloto(Parametros(**base)), mundo())["estado"] == "FALLA"
     r = simular(LogicaPiloto(Parametros(**base, acople_suave=True)), mundo())
     assert r["estado"] == "FIN" and r["validas"] == [True] * 4
+
+
+@pytest.mark.parametrize("semilla", range(6))
+@pytest.mark.parametrize("error_giro", [-0.05, 0.05])
+def test_entrada_por_linea_como_el_carrito_del_10_dic(semilla, error_giro):
+    """Tag visible desde lejos, odometría a 11 Hz con 5 % de error al girar, 0,4 s de retardo y tag
+    leído de frente. Con el acople anterior y la corrección de rumbo que divergía: 0 de 40."""
+    L = LogicaPiloto(Parametros(vueltas=1, giro_odom=True, k_rumbo=2.0, rumbo_vision=False, acople_suave=True,
+                                t_intercambio=120.0, acople_linea=True, frac_listo=0.9, t_aproximacion=25.0,
+                                t_acoplando=60.0, pre_dock=0.45))
+    M = Mundo(sd=0.935, sa=0.88, ruido_w=0.03, zona_muerta_w=0.2, retardo_cmd=0.4, tag_de_frente=True, hz_odom=11,
+              vista=0.95, deriva_odom=(0.0, error_giro), ruido_tag=(0.006, 0.005), latencia_tag=0.06, semilla=semilla)
+    r = simular(L, M)
+    assert r["estado"] == "FIN" and r["validas"] == [True], L.motivo_falla
+    # la corrección de rumbo de cada tramo va en el sentido del error (antes divergía y salía al revés)
+    assert all(c * error_giro < 0 for c in L.correcciones_rumbo), L.correcciones_rumbo
+
+
+def test_un_tag_lejano_con_el_mismo_id_no_mueve_la_pose():
+    L = LogicaPiloto(Parametros())
+    L.odom((0.0, 0.0, 0.0), 1.0)
+    L.tag(1.0, 1, (-1.9, 0.3, 0.0), ahora=1.0)
+    assert not L.lecturas and L.tags_descartados["lejos"] == 1
+
+
+@pytest.mark.parametrize("semilla", range(8))
+def test_apuntar_al_tag_no_depende_del_rumbo_de_la_odometria(semilla):
+    """10 dic: al corregir el rumbo en marcha la odometría cree girar 3 veces lo real, y en el giro
+    se equivoca 15 %. Con el tag a la vista desde lejos, la vuelta sale igual y queda de frente."""
+    from capytown_carrito.core import geometria as geo
+    geo.fijar_lado(1.5)
+    try:
+        L = LogicaPiloto(Parametros(vueltas=1, giro_odom=True, k_rumbo=2.0, rumbo_vision=False, acople_suave=True,
+                                    t_intercambio=120.0, frac_listo=0.9, t_acoplando=60.0, pre_dock=0.35, apuntar=True,
+                                    tol_giro=math.radians(8), reintentos=3))
+        M = Mundo(sd=0.935, sa=0.88, ruido_w=0.03, zona_muerta_w=0.2, retardo_cmd=0.45, tag_de_frente=True, hz_odom=11,
+                  vista=1.7, fov=True, giro_en_marcha=0.3, deriva_odom=(0.0, 0.15 if semilla % 2 else -0.15),
+                  ruido_tag=(0.004, 0.005), latencia_tag=0.06, semilla=semilla)
+        errores = {}
+
+        def mirar(m, l):
+            if l.estado.value == "INTERCAMBIO":
+                errores.setdefault(l.dock, m.error_real(l.dock))
+        r = simular(L, M, tras_iniciar=mirar)
+    finally:
+        geo.fijar_lado(2.0)
+    assert r["estado"] == "FIN" and r["validas"] == [True], L.motivo_falla
+    assert all(e < 0.045 and abs(a) < math.radians(8) for e, a in errores.values()), errores
+

@@ -19,7 +19,7 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 
-WHEEL_PARAMS = "/root/yahboomcar_ws/src/capytown_esan/config/wheel_params.yaml"
+WHEEL_PARAMS = os.path.join(get_package_share_directory("capytown_carrito"), "config", "ruedas.yaml")
 
 
 def generate_launch_description():

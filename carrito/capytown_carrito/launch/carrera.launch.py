@@ -20,7 +20,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
-WHEEL_PARAMS = "/root/yahboomcar_ws/src/capytown_esan/config/wheel_params.yaml"
+WHEEL_PARAMS = os.path.join(get_package_share_directory("capytown_carrito"), "config", "ruedas.yaml")
 LOGS = os.environ.get("EQ05", "/root/yahboomcar_ws/eq05") + "/logs"
 BAG_TOPICS = ["/odom_eq05", "/odom_raw", "/cmd_vel", "/cmd_vel_auto", "/tag/pose", "/tag/estado",
               "/pit/medicion", "/pit/calibracion", "/carrito/estado", "/carrito/pit", "/carrito/vuelta",

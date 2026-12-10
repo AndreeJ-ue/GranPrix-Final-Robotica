@@ -20,10 +20,11 @@ montaje:                # cámara respecto al centro del carrito (medido por Sim
   cabeceo: 0.0          # <- calibrar_vision cabeceo
   guinada: 0.0
 docks:                  # tag en cada dock: T = [x, y, giro de su normal (rad)], altura del centro
-  1: {T: [0.38, 0.0, 3.14159], altura: 0.055}   # cruz a tag 38 cm; centro del tag a 5,5 cm
-  2: {T: [0.38, 0.0, 3.14159], altura: 0.055}
-  3: {T: [0.38, 0.0, 3.14159], altura: 0.055}
-  4: {T: [0.38, 0.0, 3.14159], altura: 0.055}
+  1: {T: [0.40, 0.0, 3.14159], altura: 0.055}   # centro del tag a 5,5 cm. 10 dic: 0.38 -> 0.40, con el
+        # carrito en la cruz dx salía -1,4, -2,9 y -2,2 cm. IGUAL que tag_x en carrito.yaml
+  2: {T: [0.40, 0.0, 3.14159], altura: 0.055}
+  3: {T: [0.40, 0.0, 3.14159], altura: 0.055}
+  4: {T: [0.40, 0.0, 3.14159], altura: 0.055}
 lado: 0.06              # lado del cuadrado NEGRO medido con regla en la pista (7 dic)
 error_max_px: 15.0         # 7 dic: con D = 0 el tag (400 px en la cruz) da ~10 px de error; volver a 1,5 con D
 en_plano: false         # 7 dic: el ajuste en el piso no calza hasta medir K/cabeceo; se usa solvePnP solo

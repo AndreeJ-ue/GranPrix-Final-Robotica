@@ -39,6 +39,10 @@ class Mundo:
     retardo_cmd: float = 0.0         # s entre la orden y el movimiento (RC-1 midió ~0,47 s al arrancar)
     tag_de_frente: bool = False      # como la cámara real (7 dic): el giro leído es el de un tag que
                                      # mira a la cámara; la posición del tag sí es la real
+    vista: float = 0.45              # m antes de la cruz desde donde se ve el tag
+    fov: bool = False                # True: ve el tag como la cámara real, hasta `vista` + 0,3 m y ±30°
+    giro_en_marcha: float = 1.0      # fracción real de lo que la odometría cree girar avanzando (10 dic: ~0,3)
+    hz_odom: float = 0.0             # 0 = en cada paso; el carrito real ~11 Hz
     sesgo_gyro: float = 0.004        # rad/s, sesgo del giróscopo (el piloto lo estima quieto)
     ruido_gyro: float = 0.002        # rad/s por lectura
     escala_gyro: float = 0.0         # error de escala del giróscopo
@@ -70,10 +74,15 @@ class Mundo:
         wr = w * self.sa + (g(0, self.ruido_w) if (v or w) else 0.0) + (self.deriva_recta if v > 0 else 0.0)
         if v == 0.0 and abs(w) < self.zona_muerta_w:     # en el sitio, el carrito real no gira bajo ~0,2 rad/s
             wr = 0.0
+        if v != 0.0:
+            real, wr_odom = wr * self.giro_en_marcha, wr
+        else:
+            real = wr_odom = wr
+        wr = real
         self.wz = wr
         x, y, th = self.pose
         self.pose = (x + vr * math.cos(th) * dt, y + vr * math.sin(th) * dt, wrap(th + wr * dt))
-        vo, wo = vr * (1 + self.deriva_odom[0]), wr * (1 + self.deriva_odom[1])
+        vo, wo = vr * (1 + self.deriva_odom[0]), wr_odom * (1 + self.deriva_odom[1])
         xo, yo, tho = self.odom
         self.odom = (xo + vo * math.cos(tho) * dt, yo + vo * math.sin(tho) * dt, wrap(tho + wo * dt))
         if self.saltos_odom and self.rng.random() < self.saltos_odom * dt:
@@ -90,7 +99,14 @@ class Mundo:
             rel = relativa(pose_dock(n), self.pose)
             # visible hasta ~45 cm antes de la cruz (~75 cm de la cámara: un tag de 6 cm aún ocupa
             # ~70 px a 1280x720) y con el carrito girado menos de 35°
-            if -0.45 < rel[0] < 0.25 and abs(rel[1]) < 0.20 and abs(rel[2]) < math.radians(35):
+            if self.fov:
+                cam = componer(rel, (0.12, 0.0, 0.0))
+                bx, by = 0.38 - cam[0], -cam[1]
+                ve = (bx > 0.05 and math.hypot(bx, by) < self.vista + 0.3 and abs(math.atan2(by, bx)) < math.radians(60)
+                      and abs(wrap(math.atan2(by, bx) - cam[2])) < math.radians(30))
+            else:
+                ve = None
+            if ve if ve is not None else -self.vista < rel[0] < 0.25 and abs(rel[1]) < 0.20 and abs(rel[2]) < math.radians(35):
                 g = self.rng.gauss
                 rel = (rel[0] + g(0, self.ruido_tag[0]), rel[1] + g(0, self.ruido_tag[0]), rel[2] + g(0, self.ruido_tag[1]))
                 if self.tag_de_frente:
@@ -189,12 +205,15 @@ def simular(logica, mundo: Mundo, t_max=12 * 60.0, dt=1 / 30.0, tras_iniciar=Non
     logica.turno({"autorizado": True, "tanda": "SIM"})
     logica.orden("iniciar", 0.0)
     vueltas, eventos, llegadas, en_camino = [], [], [], []
+    t_od = -1.0
     while mundo.t < t_max:
+        toca = mundo.hz_odom <= 0 or mundo.t - t_od >= 1.0 / mundo.hz_odom - 1e-9
+        t_od = mundo.t if toca else t_od
         c, f = mundo.corte_odom, mundo.odom_congelada
         if f and f[0] <= mundo.t < f[1]:
             mundo._congelada = getattr(mundo, "_congelada", None) or mundo.odom
             logica.odom(mundo._congelada, mundo.t)
-        elif not (c and c[0] <= mundo.t < c[1]):
+        elif toca and not (c and c[0] <= mundo.t < c[1]):
             logica.odom(mundo.odom, mundo.t)
         logica.imu(mundo.t, mundo.leer_imu())
         lect = mundo.leer_tag()

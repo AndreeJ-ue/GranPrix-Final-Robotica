@@ -14,7 +14,7 @@
 # Hacerlo con las ruedas levantadas: matar un nodo que mandaba velocidad puede dejar la última orden.
 set -uo pipefail
 C=ros2_dev
-NODOS='capytown_nuestro/(camara_node|tag_dock_node|tablero_node|pit_real_node)\.py'
+NODOS='(camara_node|tag_dock_node|tablero_node|pit_real_node)\.py'   # sin ruta: el servicio los lanza con ruta relativa
 ROS='source /opt/ros/humble/setup.bash; export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-20};'
 
 en_docker() { docker exec "$C" bash -c "$1"; }

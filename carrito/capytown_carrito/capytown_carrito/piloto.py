@@ -44,6 +44,7 @@ from rclpy.node import Node
 from std_msgs.msg import Bool, String
 from tf2_ros import TransformBroadcaster
 
+from .core import geometria
 from .core.fsm import Estado
 from .core.logica_piloto import LogicaPiloto, Parametros
 
@@ -69,8 +70,11 @@ class Piloto(Node):
             ("k_rumbo", d.k_rumbo), ("w_rumbo_max", d.w_rumbo_max), ("topico_imu", "/imu"),
             ("giro_odom", d.giro_odom), ("kp_giro", d.kp_giro), ("w_giro_min", d.w_giro_min),
             ("tol_giro_grados", 2.0), ("rumbo_vision", d.rumbo_vision), ("acople_suave", d.acople_suave), ("t_intercambio", d.t_intercambio), ("topico_odom", "/odom"),
+            ("apuntar", d.apuntar), ("lado", 2.0), ("reintentos", d.reintentos), ("acople_linea", d.acople_linea), ("frac_listo", d.frac_listo), ("dist_max_tag", d.dist_max_tag),
+            ("t_aproximacion", d.t_aproximacion), ("t_acoplando", d.t_acoplando), ("tag_x", d.tag_en_dock[0]),
         ])
         gp = lambda n: self.get_parameter(n).value
+        geometria.fijar_lado(gp("lado"))
         self.L = LogicaPiloto(Parametros(equipo=gp("equipo"), vueltas=gp("vueltas"), v=gp("v"), w=gp("w"),
                                          alpha=gp("alpha"), pre_dock=gp("pre_dock"),
                                          k_rumbo=gp("k_rumbo"), w_rumbo_max=gp("w_rumbo_max"),
@@ -79,7 +83,12 @@ class Piloto(Node):
                                          tol_giro=math.radians(gp("tol_giro_grados")),
                                          rumbo_vision=bool(gp("rumbo_vision")),
                                          acople_suave=bool(gp("acople_suave")),
-                                         t_intercambio=float(gp("t_intercambio"))))
+                                         t_intercambio=float(gp("t_intercambio")),
+                                         apuntar=bool(gp("apuntar")), reintentos=int(gp("reintentos")), acople_linea=bool(gp("acople_linea")), frac_listo=float(gp("frac_listo")),
+                                         dist_max_tag=float(gp("dist_max_tag")),
+                                         t_aproximacion=float(gp("t_aproximacion")),
+                                         t_acoplando=float(gp("t_acoplando")),
+                                         tag_en_dock=(float(gp("tag_x")), 0.0)))
         # escalas que dejó el calentamiento o la tanda anterior: la primera vuelta llega mejor
         self.L.cal.cd, self.L.cal.ca = float(gp("cd_inicial")), float(gp("ca_inicial"))
         self.n_pits = 0

@@ -74,6 +74,14 @@ def medir_cualquier_dock(medidores: dict, gris, detecciones=None):
     return medidores[ids[0]].medir(gris, dock=ids[0], detecciones=det)
 
 
+def medir_docks(medidores: dict, gris, detecciones):
+    """Una medición por cada dock cuyo tag se ve, la más cercana primero. 10 dic: en E1 se veía
+    también un tag 4, y al publicar solo el primero de la lista se perdían lecturas del 1."""
+    res = [medidores[n].medir(gris, dock=n, detecciones=detecciones)
+           for n in dict.fromkeys(i for i, _ in detecciones if i in medidores)]
+    return sorted((r for r in res if r is not None), key=lambda r: r[1][0] ** 2 + r[1][1] ** 2)
+
+
 def imagen_gris(encoding: str, alto: int, ancho: int, paso: int, data) -> np.ndarray:
     """sensor_msgs/Image -> gris uint8, sin cv_bridge (evita choques de versión de numpy en el Pi5)."""
     buf = np.frombuffer(bytes(data), np.uint8)
