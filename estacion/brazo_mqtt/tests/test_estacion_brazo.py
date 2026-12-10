@@ -122,3 +122,17 @@ def test_compatible_con_el_piloto():
     assert contrato.resultado_es_nuestro(contrato.leer(json.dumps(r)), 5)
     s = contrato.solicitud(5, 1, 0.01, 0.0, 0.03)
     assert eb.LogicaEstacion(1).revisar(json.loads(contrato.a_json(s)))[0]
+
+
+def test_reloj_atrasado_del_brazo_se_corrige_con_la_hora_de_la_laptop():
+    """10 dic: el brazo 1 iba 2 h 10 min atrasado y Race Control no habría contado sus pits."""
+    import json
+    import time
+    from types import SimpleNamespace
+
+    from estacion_brazo import T_HORA, Estacion
+    est = Estacion(n=1, broker="x", simular=1.0, log=lambda *_: None)
+    est._mensaje(None, None, SimpleNamespace(topic=T_HORA, payload=json.dumps({"ts": time.time() + 7773})))
+    assert abs(est.L.resultado(5, True, "A", 1.0)["ts"] - (time.time() + 7773)) < 1.0
+    assert abs(est.L.mensaje_estado()["ts"] - (time.time() + 7773)) < 1.0
+    est._mensaje(None, None, SimpleNamespace(topic=T_HORA, payload=b"basura"))       # no rompe

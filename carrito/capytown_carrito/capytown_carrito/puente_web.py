@@ -199,7 +199,12 @@ class PuenteWeb(Node):
             ok = self.L.enlace_ok(time.time())
         self.pub_enlace.publish(Bool(data=ok))
         if ok != self.enlace_prev:
-            (self.get_logger().info if ok else self.get_logger().warn)(f"enlace {'OK' if ok else 'PERDIDO'}")
+            # en líneas separadas: rclpy lanza ValueError si una misma línea cambia de severidad, y eso
+            # mataba el puente la primera vez que se perdía el enlace (10 dic)
+            if ok:
+                self.get_logger().info("enlace OK")
+            else:
+                self.get_logger().warn("enlace PERDIDO")
             self.enlace_prev = ok
 
     def sonda(self):

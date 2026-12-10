@@ -35,6 +35,9 @@ import time
 
 V = 1
 TOL_CM, TOL_GRADOS = 4.0, 6.0
+# Hora de la laptop (Race Control), cada 1 s: la publica herramientas/hora_mqtt.py. 10 dic: el reloj
+# del brazo 1 estaba 2 h 10 min atrasado, y Race Control solo cuenta los pits dentro de la vuelta.
+T_HORA = "eq05/hora"
 DEJA = {None: "A", "A": "B", "B": "C", "C": None}
 
 
@@ -49,10 +52,14 @@ class LogicaEstacion:
         self.n, self.equipos = n, equipos
         self.tol_cm, self.tol_grados = tol_cm, tol_grados
         self.estado = "LIBRE"
+        self.desfase = 0.0                   # s: hora de la laptop - hora de este brazo
         self.historial = []                  # (ts, equipo, pieza_trae, ok, motivo)
 
+    def ahora(self):
+        return time.time() + self.desfase
+
     def mensaje_estado(self, ts=None):
-        return {"v": V, "ts": time.time() if ts is None else ts, "estado": self.estado}
+        return {"v": V, "ts": self.ahora() if ts is None else ts, "estado": self.estado}
 
     def revisar(self, s):
         """Solicitud recibida -> (aceptada, motivo, datos). No cambia el estado."""
@@ -76,7 +83,7 @@ class LogicaEstacion:
         return True, f"ok ({e_cm:.1f} cm, {e_g:.1f}°)", datos
 
     def resultado(self, equipo, ok, pieza_dejo=None, t_cambio=None, ts=None):
-        m = {"v": V, "ts": time.time() if ts is None else ts, "equipo": equipo, "ok": bool(ok)}
+        m = {"v": V, "ts": self.ahora() if ts is None else ts, "equipo": equipo, "ok": bool(ok)}
         if ok:
             m.update(pieza_dejo=pieza_dejo, t_cambio=None if t_cambio is None else round(t_cambio, 2))
         return m
@@ -130,13 +137,14 @@ class Estacion:
         self.cl.disconnect()
 
     def estado(self):
-        return {"estacion": self.n, "conectado": self.conectado, "estado": self.L.estado,
+        return {"estacion": self.n, "conectado": self.conectado, "estado": self.L.estado, "desfase_reloj": round(self.L.desfase, 1),
                 "ultimos": self.L.historial[-5:]}
 
     # ------------------------------------------------------------ MQTT
     def _conectado(self, cl, *_a):
         self.conectado = True
         cl.subscribe(t_estacion(self.n, "solicitud"), qos=1)
+        cl.subscribe(T_HORA)
         self._publicar_estado(self.L.estado)
         self.log(f"E{self.n}: conectado, escuchando {t_estacion(self.n, 'solicitud')}")
 
@@ -150,7 +158,19 @@ class Estacion:
                 self._publicar_estado(self.L.estado)
             time.sleep(1.0)
 
+    def _poner_en_hora(self, payload):
+        try:
+            d = float(json.loads(payload)["ts"]) - time.time()
+        except (ValueError, KeyError, TypeError):
+            return
+        if abs(d - self.L.desfase) > 0.5:
+            self.log(f"E{self.n}: reloj corregido {d:+.1f} s")
+        self.L.desfase = d
+
     def _mensaje(self, _cl, _u, m):
+        if getattr(m, "topic", None) == T_HORA:
+            self._poner_en_hora(m.payload)
+            return
         if getattr(m, "topic", t_estacion(self.n, "solicitud")) != t_estacion(self.n, "solicitud"):
             return                                       # solo las solicitudes de esta estación
         try:
