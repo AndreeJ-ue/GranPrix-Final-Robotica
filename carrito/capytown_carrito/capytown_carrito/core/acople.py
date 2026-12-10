@@ -35,10 +35,22 @@ class Acople:
     w_max: float = 0.8
     pos_giro: float = 0.01       # m: más cerca que esto, solo se alinea el rumbo
     w_min_giro: float = 0.0      # rad/s mínimo al girar en el sitio (zona muerta del carrito real)
+    k_giro: float = 2.0          # rad/s por rad al alinear el rumbo en el sitio
+    tol_fin_pos: float = 0.01    # m: dónde se detiene la maniobra (ver terminado)
+    tol_fin_ang: float = math.radians(2)
+    # Alinear en el sitio a pulsos (7 dic): el carrito real tarda en responder (~0,3-0,5 s) y no gira
+    # bajo ~0,2 rad/s. Girando continuo con el mínimo, se pasa de la banda y oscila. Con pulsos: gira
+    # lo que falta a w_min_giro y se queda quieto `pausa_giro` s a que llegue la medición nueva.
+    pausa_giro: float = 0.0      # s (0 = giro continuo, como antes)
+    ahora: float = 0.0           # lo fija el piloto antes de cada comando
     fase: str = ""
+    _pulso_hasta: float = -1.0
+    _quieto_hasta: float = -1.0
+    _w_pulso: float = 0.0
 
     def reiniciar(self):
         self.fase = ""
+        self._pulso_hasta = self._quieto_hasta = -1.0
 
     def comando(self, rel):
         """(v, w) para llevar el carrito desde `rel` al origen del dock."""
@@ -47,9 +59,19 @@ class Acople:
             # ya en posición: solo alinear el rumbo girando en el sitio (el control polar deja
             # a veces 3-4° de giro; visto en la carrera simulada, E2 quedó a 1,8 cm y 3,7°)
             self.fase = "GIRO"
-            w = max(-self.w_max, min(self.w_max, -2.0 * th))
+            if abs(th) <= self.tol_fin_ang:
+                return 0.0, 0.0
+            w = max(-self.w_max, min(self.w_max, -self.k_giro * th))
             if w and abs(w) < self.w_min_giro:
                 w = math.copysign(self.w_min_giro, w)
+            if self.pausa_giro > 0.0:
+                if self.ahora < self._pulso_hasta:
+                    return 0.0, self._w_pulso
+                if self.ahora < self._quieto_hasta:
+                    return 0.0, 0.0
+                dur = min(0.6, max(0.12, abs(th) / abs(w)))
+                self._w_pulso, self._pulso_hasta = w, self.ahora + dur
+                self._quieto_hasta = self._pulso_hasta + self.pausa_giro
             return 0.0, w
         if self.fase == "GIRO":
             self.fase = "ADELANTE"
@@ -78,9 +100,10 @@ class Acople:
         """Aceptable para pedir el pit: más estricto que la regla (4 cm, 6°) para no quedar al borde."""
         return math.hypot(rel[0], rel[1]) <= tol_pos and abs(rel[2]) <= tol_ang
 
-    @staticmethod
-    def terminado(rel, tol_pos=0.01, tol_ang=math.radians(2)) -> bool:
+    def terminado(self, rel, tol_pos=None, tol_ang=None) -> bool:
         """Dónde se detiene la maniobra: bastante más adentro que `listo`. Con un solo umbral el
         carrito frenaba justo en el borde y el ruido de la medición lo sacaba (FALLA en 2 de 5
         carreras simuladas)."""
+        tol_pos = self.tol_fin_pos if tol_pos is None else tol_pos
+        tol_ang = self.tol_fin_ang if tol_ang is None else tol_ang
         return math.hypot(rel[0], rel[1]) <= tol_pos and abs(rel[2]) <= tol_ang

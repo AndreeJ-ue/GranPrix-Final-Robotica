@@ -310,3 +310,15 @@ def test_giro_con_odometria_congelada_es_falla_y_no_da_vueltas():
     r = simular(L, M)
     assert r["estado"] == "FALLA" and "giro sin respuesta" in L.motivo_falla
     assert r["t"] < 10.0
+
+
+@pytest.mark.parametrize("semilla", [1, 2])
+def test_acople_suave_con_retardo_del_carrito_real(semilla):
+    """Con 0,3 s entre la orden y el movimiento, el acople de antes oscila y falla; el suave no."""
+    def mundo():
+        return Mundo(sa=0.82, zona_muerta_w=0.2, ruido_w=0.03, tag_de_frente=True, retardo_cmd=0.3,
+                     semilla=semilla)
+    base = dict(giro_odom=True, k_rumbo=2.0, rumbo_vision=False)
+    assert simular(LogicaPiloto(Parametros(**base)), mundo())["estado"] == "FALLA"
+    r = simular(LogicaPiloto(Parametros(**base, acople_suave=True)), mundo())
+    assert r["estado"] == "FIN" and r["validas"] == [True] * 4

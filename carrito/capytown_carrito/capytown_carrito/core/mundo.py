@@ -36,6 +36,7 @@ class Mundo:
     saltos_odom: float = 0.0         # saltos de /odom por segundo (en el carrito: -15 m, +54°)
     corte_odom: Optional[Tuple[float, float]] = None   # (desde, hasta) s: /odom no llega
     odom_congelada: Optional[Tuple[float, float]] = None   # (desde, hasta) s: llega, pero no cambia
+    retardo_cmd: float = 0.0         # s entre la orden y el movimiento (RC-1 midió ~0,47 s al arrancar)
     tag_de_frente: bool = False      # como la cámara real (7 dic): el giro leído es el de un tag que
                                      # mira a la cámara; la posición del tag sí es la real
     sesgo_gyro: float = 0.004        # rad/s, sesgo del giróscopo (el piloto lo estima quieto)
@@ -226,6 +227,12 @@ def simular(logica, mundo: Mundo, t_max=12 * 60.0, dt=1 / 30.0, tras_iniciar=Non
             tras_iniciar(mundo, logica)
         if logica.estado.value in ("FIN", "FALLA"):
             break
+        if mundo.retardo_cmd > 0:
+            cola = mundo.__dict__.setdefault("_cola_cmd", [])
+            cola.append((mundo.t + mundo.retardo_cmd, v, w))
+            while len(cola) > 1 and cola[1][0] <= mundo.t:
+                cola.pop(0)
+            v, w = (cola[0][1], cola[0][2]) if cola[0][0] <= mundo.t else (0.0, 0.0)
         mundo.mover(v, w, dt)
     return {"vueltas": vueltas, "eventos": eventos, "llegadas": llegadas, "t": mundo.t,
             "validas": mundo.validar_vueltas(vueltas), "estado": logica.estado.value}

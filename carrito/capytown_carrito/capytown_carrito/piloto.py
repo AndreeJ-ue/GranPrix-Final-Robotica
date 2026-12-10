@@ -68,7 +68,7 @@ class Piloto(Node):
             ("pre_dock", d.pre_dock), ("cd_inicial", 1.0), ("ca_inicial", 1.0), ("rate", 30.0),
             ("k_rumbo", d.k_rumbo), ("w_rumbo_max", d.w_rumbo_max), ("topico_imu", "/imu"),
             ("giro_odom", d.giro_odom), ("kp_giro", d.kp_giro), ("w_giro_min", d.w_giro_min),
-            ("tol_giro_grados", 2.0), ("rumbo_vision", d.rumbo_vision),
+            ("tol_giro_grados", 2.0), ("rumbo_vision", d.rumbo_vision), ("acople_suave", d.acople_suave), ("t_intercambio", d.t_intercambio), ("topico_odom", "/odom"),
         ])
         gp = lambda n: self.get_parameter(n).value
         self.L = LogicaPiloto(Parametros(equipo=gp("equipo"), vueltas=gp("vueltas"), v=gp("v"), w=gp("w"),
@@ -77,7 +77,9 @@ class Piloto(Node):
                                          giro_odom=bool(gp("giro_odom")), kp_giro=gp("kp_giro"),
                                          w_giro_min=gp("w_giro_min"),
                                          tol_giro=math.radians(gp("tol_giro_grados")),
-                                         rumbo_vision=bool(gp("rumbo_vision"))))
+                                         rumbo_vision=bool(gp("rumbo_vision")),
+                                         acople_suave=bool(gp("acople_suave")),
+                                         t_intercambio=float(gp("t_intercambio"))))
         # escalas que dejó el calentamiento o la tanda anterior: la primera vuelta llega mejor
         self.L.cal.cd, self.L.cal.ca = float(gp("cd_inicial")), float(gp("ca_inicial"))
         self.n_pits = 0
@@ -92,7 +94,7 @@ class Piloto(Node):
             ("estado", "/carrito/estado"), ("pit", "/carrito/pit"))}
         self.tf = TransformBroadcaster(self)
 
-        self.create_subscription(Odometry, "/odom", self.on_odom, 20)
+        self.create_subscription(Odometry, self.get_parameter("topico_odom").value, self.on_odom, 20)
         self.create_subscription(PoseStamped, "/tag/pose", self.on_tag, 20)
         self.create_subscription(String, "/granprix/estado", lambda m: self.L.carrera(_json(m)), 10)
         self.create_subscription(String, "/granprix/turno", lambda m: self.L.turno(_json(m)), 10)

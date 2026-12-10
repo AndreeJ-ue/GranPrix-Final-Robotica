@@ -1,0 +1,11 @@
+# Broker MQTT para el lab (amqtt), alcanzable desde la red: carrito y JetCobots se conectan aquí.
+#   pip install amqtt
+#   amqtt -c herramientas\broker_lan.yaml
+# Abrir el puerto 1883 en el firewall de Windows. Sin clave: usar solo en la red del lab.
+listeners:
+  default:
+    type: tcp
+    bind: 0.0.0.0:1883
+plugins:
+  amqtt.plugins.authentication.AnonymousAuthPlugin:
+    allow_anonymous: true

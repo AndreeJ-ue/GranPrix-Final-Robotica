@@ -372,6 +372,10 @@ class LogicaPuente:
                 "tag_hz": self.hz("tag", ahora), "video_hz": self.hz("video", ahora),
                 "latencia_ms": round(1000 * lat[len(lat) // 2]) if lat else None,
                 "vision": self.vision, "vigilante": self.motivo_vigilante or "—",
+                "vision_edad_s": (round(ahora - self.muestras["vision"][-1], 3)
+                                  if self.muestras.get("vision") else None),
+                "odom_edad_s": (round(ahora - self.muestras["odom"][-1], 3)
+                                if self.muestras.get("odom") else None),
                 "piloto": carrito is not None,
             },
             "mensajes": {"recibidos": self.recibidos, "invalidos": self.invalidos},

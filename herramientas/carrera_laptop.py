@@ -212,9 +212,12 @@ def main():
     ap.add_argument("--esperar-corte", type=float, default=0.0,
                     help="al terminar, sigue conectado estos segundos para probar un corte del broker")
     ap.add_argument("--solo-corte", action="store_true", help="sin carrera: solo la prueba del corte")
+    ap.add_argument("--sin-estaciones", action="store_true",
+                    help="no simula las estaciones: las atienden estacion/brazo_mqtt (brazos o simuladas)")
     a = ap.parse_args()
 
-    Estaciones(a)
+    if not a.sin_estaciones:
+        Estaciones(a)
     car = Carrito(a)
     time.sleep(1.5)
     if a.solo_corte:

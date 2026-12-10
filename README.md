@@ -1,6 +1,8 @@
 # capytown_eq05_final · GranPrix Delivery Semiautónomo
 
-Reto final de Robótica 2026-II, Universidad ESAN. Equipo 05. **Carrera: lunes 7 de diciembre.**
+Reto final de Robótica 2026-II, Universidad ESAN. Equipo 05.
+
+**Empezar aquí:** [docs/PROYECTO.md](docs/PROYECTO.md) (documentación completa) y [docs/plan_lab_10dic.md](docs/plan_lab_10dic.md) (plan del último día de laboratorio: carrera integrada carrito + brazos).
 
 | Dato                          | Valor                                                                                                                                                      |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -8,13 +10,13 @@ Reto final de Robótica 2026-II, Universidad ESAN. Equipo 05. **Carrera: lunes 7
 | Carrito                       | ROSCar Pi5 `roscar9`, tracción diferencial. SSH `pi@10.42.0.1` (wifi del carrito), contenedor `ros2_dev`                                                   |
 | Nuestra carpeta en el carrito | `/home/pi/yahboomcar_ws/eq05` (= `/root/yahboomcar_ws/eq05` en el contenedor)                                                                              |
 | `ROS_DOMAIN_ID`               | 20 (lo fija el profe)                                                                                                                                      |
-| Sensores                      | encoders (`/odom` de `odom_corrector`), IMU (rumbo en las rectas), cámara (AprilTag)                                                                       |
+| Sensores                      | encoders (`/odom_raw` → nuestro `odom_corrector` → `/odom_eq05`), cámara (AprilTag). La IMU da 0: no se usa                                                |
 
 - **Estado y reparto:** [docs/estado_integracion.md](docs/estado_integracion.md).
 - **Último avance (7 dic, carrito real):** [docs/avance_7dic.md](docs/avance_7dic.md); paso a paso del lab en [docs/lunes_carrito.md](docs/lunes_carrito.md).
 - **Plan y arquitectura:** [PLAN.md](PLAN.md).
 - **Qué hacer en el laboratorio:** primero [docs/viernes_carrito.md](docs/viernes_carrito.md) (hora, instalar, liberar cámara y `/cmd_vel`), luego [docs/jueves_carrito.md](docs/jueves_carrito.md).
-- **Brazo:** calibración cámara → brazo de Sergio en [estacion/lab_brazo](estacion/lab_brazo/calibrar_cam.ipynb); simulación V2 y visión offline V3 de Diego en [estacion/jetcobot_virtual](estacion/jetcobot_virtual/LEEME.md).
+- **Brazo:** la estación por MQTT para cada JetCobot en [estacion/brazo_mqtt](estacion/brazo_mqtt/README.md); código de Sergio en [estacion/lab_brazo](estacion/lab_brazo/); simulación de Diego en [estacion/jetcobot_virtual](estacion/jetcobot_virtual/LEEME.md).
 
 ## Declaración para el reto
 
@@ -25,9 +27,9 @@ Lo que el README debe declarar. Completar lo marcado antes de la carrera.
 | IP del carrito en la red de la carrera | _(confirmar en el laboratorio; en el wifi propio del carrito es 10.42.0.1)_ |
 | Tablero del equipo | `http://<IP del carrito>:8080` (nodo `puente_web`) |
 | `ROS_DOMAIN_ID` | 20 |
-| Sensores usados | encoders (`/odom` de `odom_corrector`), IMU (`/imu`), cámara (AprilTag 36h11 de 6 cm). LiDAR: no |
+| Sensores usados | encoders (`/odom_raw` → `odom_corrector` con la calibración de RC-0 → `/odom_eq05`), cámara (AprilTag 36h11 de 6 cm). IMU: no (entrega 0). LiDAR: no |
 | Odometría visual | No. La cámara solo mide la pose contra el tag de cada dock y resetea `map→odom` (REP-105) |
-| Corrección en lazo cerrado | Sí, rumbo con la IMU en las rectas (permitida por el profe si se documenta): [docs/fase2_piloto.md](docs/fase2_piloto.md) |
+| Corrección en lazo cerrado | Sí (permitida por el profe si se documenta): giro y rumbo de la recta cerrados con la odometría; del tag solo la posición. Ver [docs/PROYECTO.md](docs/PROYECTO.md) §4–6 |
 | Altura de la cuna | _(medir, entre 9 y 12 cm)_ |
 
 ## Estructura
@@ -57,7 +59,8 @@ git clone --recurse-submodules <url del repo>
 
 ```bash
 pip install numpy opencv-contrib-python pyyaml pytest paho-mqtt
-cd carrito/capytown_carrito && python -m pytest -q test        # 87
+cd carrito/capytown_carrito && python -m pytest -q test        # 131
+python -m pytest -q estacion/brazo_mqtt/tests                  # 21
 cd estacion/app_equipo && python -m pytest -q tests            # 16
 cd v25 && python -m unittest discover -s pruebas               # 196 (V2.5)
 ```
@@ -82,7 +85,7 @@ Guía 04 de V2.5: [v25/guias_v25/04_RACE_CONTROL_Y_MQTT.md](v25/guias_v25/04_RAC
 
 ## En las estaciones
 
-No se instala a mano. Race Control copia `estacion/app_equipo/` a cada estación por SSH y reinicia el servicio `app-equipo` (ver `vendor/granprix/docs/arquitectura/04-despliegue-ssh.md`).
+El supervisor del curso no se publicó. Cada brazo corre nuestra estación en su JupyterLab: [estacion/brazo_mqtt/README.md](estacion/brazo_mqtt/README.md). `estacion/app_equipo/` queda para el despliegue por SSH del curso, si llega.
 
 ## Reglas del repo
 

@@ -42,7 +42,7 @@ class PruebaTramo(Node):
         self.declare_parameters("", [
             ("modo", "recta"), ("distancia", 2.0), ("angulo", 90.0), ("v", 0.10), ("w", 0.5),
             ("k_rumbo", 0.0), ("w_rumbo_max", 0.15), ("topico_imu", "/imu"),
-            ("cerrado", False), ("kp_giro", 1.5), ("w_giro_min", 0.25), ("tol_giro_grados", 2.0),
+            ("cerrado", False), ("topico_odom", "/odom"), ("kp_giro", 1.5), ("w_giro_min", 0.25), ("tol_giro_grados", 2.0),
         ])
         gp = lambda n: self.get_parameter(n).value
         self.modo, self.k, self.wmax = gp("modo"), gp("k_rumbo"), gp("w_rumbo_max")
@@ -57,7 +57,7 @@ class PruebaTramo(Node):
             self.t_mov *= 3.0                  # límite de seguridad: termina antes, al llegar al ángulo
 
         self.pub = self.create_publisher(Twist, "/cmd_vel", 10)
-        self.create_subscription(Odometry, "/odom", self.on_odom, 20)
+        self.create_subscription(Odometry, gp("topico_odom"), self.on_odom, 20)
         self.create_subscription(Imu, gp("topico_imu"), self.on_imu, qos_profile_sensor_data)
         self.odom = self.odom0 = None
         self.n_imu, self.suma_wz, self.sesgo = 0, 0.0, 0.0

@@ -167,6 +167,10 @@
     <h2 id="h-carrito">Carrito <span class="chip" id="video_estado">—</span></h2>
     <div class="video"><img id="video" alt="Video en vivo del carrito" width="854" height="480"><div class="sin" id="sin_video">Sin video: ¿corre vision_tag con publicar_video?</div></div>
     <div class="datos">
+      <div class="dato"><span>AprilTags visibles</span><b id="tag_visible">—</b></div>
+      <div class="dato"><span>Pose geométrica</span><b id="tag_valido">—</b></div>
+      <div class="dato"><span>dx · dy · ángulo</span><b class="num" id="tag_pose">—</b></div>
+      <div class="dato"><span>Error de reproyección</span><b class="num" id="tag_error">—</b></div>
       <div class="dato"><span>Estado</span><b id="c_estado">—</b></div>
       <div class="dato"><span>Pieza a bordo</span><b id="c_pieza">—</b></div>
       <div class="dato"><span>v (m/s) · ω (rad/s)</span><b class="num" id="c_vw">—</b></div>
@@ -198,6 +202,20 @@
     <p class="nota" id="motivo_iniciar">Iniciar se habilita solo con el turno de Race Control.</p>
     <p class="nota">Toda acción salvo Iniciar cuenta como intervención. Una no declarada que vea el juez vale 1 + 3.</p>
     <p class="nota" id="aviso" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="ancho" aria-labelledby="h-sync">
+    <h2 id="h-sync">Sincronización carrito · JetCobot <span class="chip" id="sync_modo">—</span></h2>
+    <div class="datos">
+      <div class="dato"><span>Estación objetivo</span><b id="sync_dock">—</b></div>
+      <div class="dato"><span>Operación</span><b id="sync_op">—</b></div>
+      <div class="dato"><span>Fase del piloto</span><b id="sync_fase">—</b></div>
+      <div class="dato"><span>Estado publicado por estación</span><b id="sync_brazo">—</b></div>
+      <div class="dato"><span>Odometría reciente (v · ω)</span><b class="num" id="sync_odom">—</b></div>
+      <div class="dato"><span>Último resultado recibido (historial)</span><b id="sync_resultado">—</b></div>
+    </div>
+    <p class="nota" id="sync_nota">Sin datos del piloto.</p>
+    <p class="nota">Verde en el vídeo: pose aceptada por visión; amarillo: ID reconocido sin pose aceptada. Pose de visión provisional: el ángulo mostrado no es el rumbo corregido por odometría del piloto. La odometría no certifica inmovilidad física ni que el brazo esté fuera de la zona. Este panel no autoriza movimientos.</p>
   </section>
 
   <section class="c7" aria-labelledby="h-crono">
@@ -358,7 +376,39 @@ const NOMBRE_BANDERA = { verde: 'VERDE', amarilla: 'AMARILLA', roja: 'ROJA', cua
 const CLASE_EST = { libre: '', acoplando: 'info', intercambiando: 'ok', reintento: 'aviso', falla: 'mal',
                     ocupada: 'aviso', offline: 'mal', 'en cola': 'aviso' };
 
+function limpiarSync() {
+  for (const k of ['tag_visible','tag_valido','tag_pose','tag_error','sync_modo','sync_dock','sync_op','sync_fase','sync_brazo','sync_odom','sync_resultado']) {
+    $(k).textContent = '—'; $(k).style.color = '';
+  }
+  $('sync_nota').textContent = 'Sin datos actuales del tablero.';
+}
+function pintarSync(e) {
+  const s = e.salud || {}, v = s.vision || {}, c = e.carrito;
+  const fresco = Number.isFinite(s.vision_edad_s) && s.vision_edad_s >= 0 && s.vision_edad_s <= 1;
+  const ids = fresco && Array.isArray(v.ids_detectados) ? v.ids_detectados : null;
+  const valida = fresco && v.id != null;
+  $('tag_visible').textContent = ids === null ? 'Sin lectura reciente' : ids.length ? ids.map(i => 'ID ' + i).join(', ') : 'Ninguno';
+  $('tag_visible').style.color = ids && ids.length ? 'var(--amarillo)' : '';
+  $('tag_valido').textContent = !fresco ? 'Sin lectura reciente' : valida ? `E${v.id} · válida` : ids && ids.length ? 'Rechazada' : 'No disponible';
+  $('tag_valido').style.color = valida ? 'var(--verde)' : fresco && ids && ids.length ? 'var(--amarillo)' : '';
+  $('tag_pose').textContent = valida ? `${fmt(v.dx_cm, 2, ' cm')} · ${fmt(v.dy_cm, 2, ' cm')} · ${fmt(v.dth_deg, 1, '°')}` : '—';
+  $('tag_error').textContent = valida ? fmt(v.err_px, 3, ' px') : '—';
+  const dock = c && c.dock;
+  const ops = {1:'Cargar A',2:'Retirar A / colocar B',3:'Retirar B / colocar C',4:'Retirar C'};
+  $('sync_modo').textContent = e.modo === 'banco' ? 'BANCO: intercambio simulado' : e.modo === 'demo' ? 'DEMO' : 'Estado de carrera';
+  $('sync_dock').textContent = ops[dock] ? `E${dock}` : '—';
+  $('sync_op').textContent = ops[dock] || '—';
+  $('sync_fase').textContent = c ? c.estado : 'Piloto sin datos';
+  $('sync_brazo').textContent = (e.estaciones || {})[dock] || 'Sin dato de estación';
+  const odom = Number.isFinite(s.odom_edad_s) && s.odom_edad_s >= 0 && s.odom_edad_s <= 1 && Array.isArray(e.v_w);
+  $('sync_odom').textContent = odom ? `${fmt(e.v_w[0], 3, ' m/s')} · ${fmt(e.v_w[1], 3, ' rad/s')}` : 'Sin lectura reciente';
+  const r = (e.resultados || []).slice(-1)[0];
+  $('sync_resultado').textContent = r ? `E${r.n} · ${r.ok === true ? 'OK' : r.ok === false ? 'Rechazo' : 'Sin confirmar'} · ${hora(r.ts)}` : 'Sin resultado';
+  const notas = {ESPERANDO:'Piloto esperando respuesta de la estación.', INTERCAMBIO:'Piloto en intercambio; debe permanecer detenido.', SALIENDO:'Piloto en fase de salida. Verificar seguridad física.', ACOPLANDO:'Ajustando pose para solicitar el intercambio.', FALLA:'Falla del piloto: no continuar.', FIN:'Tanda finalizada.'};
+  $('sync_nota').textContent = c ? (notas[c.estado] || 'Supervisión del estado publicado por el piloto.') : 'Sin datos del piloto.';
+}
 function pintar(e) {
+  pintarSync(e);
   ultimo = e;
   const c = e.carrito;
   $('tanda').textContent = e.tanda ? `tanda ${e.tanda}${e.en_tanda ? '' : ' (no estamos)'} · fase ${e.fase ?? '—'}` : 'sin tanda';
@@ -459,6 +509,7 @@ async function sondear() {
     const r = await fetch('/api/estado', { cache: 'no-store', signal: AbortSignal.timeout(1500) });
     pintar(await r.json());
   } catch (err) {
+    limpiarSync();
     chip($('enlace'), 'sin carrito', 'mal');
     $('motivo_iniciar').textContent = 'No responde el tablero del carrito.';
     $('iniciar').disabled = true;

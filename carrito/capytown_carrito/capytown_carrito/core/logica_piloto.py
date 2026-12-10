@@ -66,6 +66,14 @@ class Parametros:
     kp_giro: float = 1.5            # rad/s por rad de error
     w_giro_min: float = 0.25        # rad/s: zona muerta del giro en el sitio (~0,2 en RC-1)
     tol_giro: float = math.radians(2.0)
+    # Acople suave (7 dic): las ganancias de la simulación ideal eran bruscas para el carrito real,
+    # que tarda en responder. Simulado con 0,15-0,3 s de retardo: actuales 23/32 y 0/32 vueltas;
+    # suaves 32/32 y 32/32. Velocidad 0,07 m/s y giro 0,4 rad/s como máximo en el acople.
+    acople_suave: bool = False
+    # s máximos esperando el resultado con la estación en CAMBIANDO. El brazo real (Sergio: buscar el
+    # cubo con la cámara, sacarlo, dejarlo, tomar otro y ponerlo) tarda bastante más que los 12 s
+    # pensados para el supervisor del curso. Pasado esto el carrito da FALLA.
+    t_intercambio: float = 12.0
     # Filtro de saltos de /odom (7 dic: en el carrito /odom saltó -15 m y +54° en una recta de 2 m).
     # Entre dos mensajes (11-20 Hz) el carrito avanza ~1 cm y gira ~4°: un paso mayor es un salto y
     # se descarta; la pose sigue desde ahí con los incrementos buenos.
@@ -84,6 +92,10 @@ class Parametros:
     odom_max: float = 0.5            # s sin /odom -> quieto hasta que vuelva
     giro_chequeo: float = 1.5        # s girando: /odom debe haber girado al menos giro_min_avance
     giro_min_avance: float = math.radians(8.0)
+
+
+ACOPLE_SUAVE = dict(v_max=0.07, w_max=0.4, k_rho=0.8, k_alpha=1.2, k_beta=-0.6, k_th_atras=1.0,
+                    k_y_atras=1.5, k_giro=1.0, tol_fin_ang=math.radians(2.5), pausa_giro=0.5)
 
 
 @dataclass
@@ -109,6 +121,9 @@ class LogicaPiloto:
         self.fsm = Maquina(0.0)
         self.cal = Calibrador(alpha=self.p.alpha)
         self.acople = Acople(w_min_giro=self.p.w_giro_min if self.p.giro_odom else 0.0)
+        if self.p.acople_suave:
+            for k, v in ACOPLE_SUAVE.items():
+                setattr(self.acople, k, v)
         self.dock = 1                       # dock donde está o hacia el que va
         self.vuelta = 1
         self.pieza: Optional[str] = None
@@ -540,10 +555,11 @@ class LogicaPiloto:
                     return 0.0, 0.0
                 return 0.04, 0.0          # hasta la primera lectura: recto y despacio, sin girar a ciegas
             rel = relativa(pose_dock(self.dock), self.pose_map)
-            if Acople.terminado(rel) or t - self.t_modo > self.p.t_aproximacion:
+            if self.acople.terminado(rel) or t - self.t_modo > self.p.t_aproximacion:
                 self.modo, self.t_modo = "midiendo", t
                 self.lecturas.clear()
                 return 0.0, 0.0
+            self.acople.ahora = t
             return self.acople.comando(rel)
         # midiendo: quieto, junta lecturas tomadas después de asentarse
         nuevas = [x for x in self.lecturas if x[0] >= self.t_modo + self.p.asentar]
@@ -594,7 +610,7 @@ class LogicaPiloto:
             self._intercambio(t, msgs)
             return
         if self.vio_cambiando:
-            self.fsm.ir(Estado.INTERCAMBIO, t, "estación cambiando")
+            self.fsm.ir(Estado.INTERCAMBIO, t, "estación cambiando", limite=self.p.t_intercambio)
         elif not self.reenviado and t - self.t_solicitud > self.p.reenvio:
             self.reenviado = True                    # la estación quizá no lo vio: mismo mensaje
             msgs.append(("solicitud", self.solicitud_msg))
@@ -616,7 +632,7 @@ class LogicaPiloto:
                 self._a_cola(t, en_cruz=True)
             return
         if self.fsm.estado is Estado.ESPERANDO:
-            self.fsm.ir(Estado.INTERCAMBIO, t, "resultado sin ver CAMBIANDO")
+            self.fsm.ir(Estado.INTERCAMBIO, t, "resultado sin ver CAMBIANDO", limite=self.p.t_intercambio)
         self.pieza = r.get("pieza_dejo")
         self.no_admitidas = 0
         msgs.append(("evento", contrato.evento_pit(self.p.equipo, self.dock, "pit_ok", ts=t)))

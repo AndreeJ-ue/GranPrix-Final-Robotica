@@ -26,6 +26,7 @@ cp -r "$D/capytown_carrito" /home/pi/eq05_paquete
 bash "$D/ordenar_eq05.sh"
 
 docker cp "$D/verificar_eq05.sh" "$C":/root/yahboomcar_ws/eq05/verificar_eq05.sh
+cp "$D/diag_vision.py" /home/pi/yahboomcar_ws/eq05/diag_vision.py 2>/dev/null || docker cp "$D/diag_vision.py" "$C":/root/yahboomcar_ws/eq05/diag_vision.py
 # liberar_eq05.sh corre en el host (usa docker exec): va a la carpeta montada eq05/
 cp "$D/liberar_eq05.sh" /home/pi/yahboomcar_ws/eq05/liberar_eq05.sh 2>/dev/null   || docker cp "$D/liberar_eq05.sh" "$C":/root/yahboomcar_ws/eq05/liberar_eq05.sh
 rm -rf "$D" /home/pi/eq05_carrito.tar.gz

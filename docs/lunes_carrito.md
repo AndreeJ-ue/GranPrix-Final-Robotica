@@ -38,6 +38,11 @@ ssh pi@10.42.0.1 'bash /home/pi/yahboomcar_ws/eq05/liberar_eq05.sh'
 **Salida:** pruebas en verde (120), `/cmd_vel` con 0 publicadores, cámara libre, `/odom` con 1
 publicador (si tiene 0, lanzar el bringup como en `jueves_carrito.md` §2) y la hora de la laptop.
 
+**Después de cada reinicio de la Pi (lección del 7 dic):** comprobar que `/odom` lo publica
+`odom_corrector` con la calibración de RC-0 (`ros2 param get /odom_corrector wheel_separation` →
+0.2106). Si dice `Node not found`, `/odom` viene de otro lado o no viene: lanzar el bringup con
+`wheel_params`. Sin eso el giro cerrado se pasa (hubo un giro de 90° que pasó de 180°).
+
 ## 1. Visión con el tag real (45 min) · BLOQUEA
 
 Es lo que más riesgo tiene: `vision.yaml` hoy dice **lado 3 cm, centro a 5,5 cm, tag a 38 cm de la
@@ -209,3 +214,25 @@ cambio (también con saltos de `/odom` y con 2 % de error de giro). 127 pruebas.
 vueltas en el sitio con la pose creída quieta (θ −90,0° exacto): `/odom` dejó de cambiar. Ahora el
 piloto se queda quieto si `/odom` no llega por 0,5 s (`cortes_odom` en el resumen) y da FALLA "giro
 sin respuesta de /odom" si girando 1,5 s `/odom` avanza menos de 8°. 129 pruebas.
+
+## Revisión del avance de Simón (7 dic, noche)
+
+Fuente: `LEEME_ANDREE_EQ05.md` y `CapyTown_EQ05_Entrega_Andree_07dic.zip` (registros de terminal).
+
+- **Causa de los giros que `/odom` no veía:** tras reiniciar la Pi, `/odom` lo publica
+  `ekf_filter_node` (robot_localization de Yahboom), que fusiona `/imu/data` con el giróscopo en 0.
+  Simón lo encontró y usó `odom_corrector` en `/odom_eq05_prueba` con un remapeo. Ahora nuestro
+  paquete lo hace solo: `banco.launch.py` y `carrera.launch.py` lanzan `odom_corrector_eq05`
+  (`wheel_params` de RC-0) a **`/odom_eq05`**, sin TF, y el piloto y el tablero leen
+  `topico_odom: /odom_eq05`. `prueba_tramo` necesita `-p topico_odom:=/odom_eq05`.
+- **Saltos de `/odom`:** el log de `micro_ros_agent` muestra dos reconexiones del ESP32
+  (`delete_client` / `create_client`): al reconectar, `/odom_raw` vuelve a empezar. También hubo
+  dos `odom_corrector` a la vez. El filtro de saltos del piloto cubre ambos casos.
+- **Acople brusco:** las ganancias venían de una simulación sin retardo. Con 0,15–0,3 s entre la
+  orden y el movimiento, el acople de antes oscilaba (23/32 y 0/32 vueltas). `acople_suave: true`:
+  0,07 m/s y 0,4 rad/s máximo, ganancias más bajas y alineación final a pulsos (gira y espera
+  0,5 s). Simulado: 32/32 con 0,15 y 0,3 s de retardo. Con 0,5 s todavía oscila.
+- **Cambios de Simón, integrados el 9 dic:** visión continua
+  (`solo_cerca: false`), recuadro del tag en el video, `ids_detectados` en `/tag/estado`, panel de
+  sincronización en el tablero, argumento `vueltas` en `banco.launch.py`. Revisados: no tocan
+  tolerancias ni control.

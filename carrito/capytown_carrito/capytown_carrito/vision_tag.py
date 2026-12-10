@@ -34,7 +34,8 @@ from std_msgs.msg import Bool, String
 
 from .core import config_vision as cv
 from .core.captura import Captura, jpeg_reducido
-from .core.vision import Camara
+from .core.vision import Camara, detectar
+import numpy as np
 
 
 def _vision_yaml_instalado():
@@ -72,7 +73,7 @@ class VisionTag(Node):
         self.pub = self.create_publisher(PoseStamped, "/tag/pose", 10)
         self.pub_estado = self.create_publisher(String, "/tag/estado", 10)
         self.pub_video = self.create_publisher(CompressedImage, "/camara/image/compressed", qos_profile_sensor_data)
-        self.create_subscription(Bool, "/tag/activar", lambda m: setattr(self, "activo", m.data), 10)
+        self.create_subscription(Bool, "/tag/activar", lambda m: setattr(self, "activo", m.data or not gp("solo_cerca")), 10)
 
         self.captura = None
         if gp("fuente") == "camara":
@@ -108,19 +109,27 @@ class VisionTag(Node):
         if c is None:
             return
         self.ultimo_n = c.n
+        det, valido = [], None
+        if self.activo:
+            gris = cv2.cvtColor(c.imagen, cv2.COLOR_BGR2GRAY)
+            det, valido = self._medir(gris, Time(nanoseconds=int(c.t * 1e9)).to_msg())
         if self.video[0] and c.t - self.t_video >= self.video[1]:
             self.t_video = c.t
             m = CompressedImage()
             m.header.stamp = self.get_clock().now().to_msg()
             m.header.frame_id = "camara"
             m.format = "jpeg"
-            m.data = jpeg_reducido(c.imagen, self.video[2], self.video[3])
+            imagen = c.imagen.copy()
+            for ident, esquinas in det:
+                pts = np.rint(esquinas).astype(np.int32).reshape(-1, 1, 2)
+                color = (55, 210, 80) if ident == valido else (0, 190, 255)
+                cv2.polylines(imagen, [pts], True, color, 3, cv2.LINE_AA)
+                x, y = pts[:, 0, :].min(axis=0)
+                texto = f"ID {ident} | " + ("POSE VALIDA" if ident == valido else "POSE NO VALIDADA")
+                cv2.putText(imagen, texto, (max(0, int(x)), max(24, int(y)-8)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.65, color, 2, cv2.LINE_AA)
+            m.data = jpeg_reducido(imagen, self.video[2], self.video[3])
             self.pub_video.publish(m)
-        if self.activo:
-            gris = cv2.cvtColor(c.imagen, cv2.COLOR_BGR2GRAY)        # igual que las fotos de calibración
-            # sello = hora de la foto (time.time() al leerla), no la de ahora: el piloto descarta las
-            # lecturas viejas y asocia la odometría de ese instante
-            self._medir(gris, Time(nanoseconds=int(c.t * 1e9)).to_msg())
 
     def on_imagen(self, msg):
         if not self.activo:
@@ -138,16 +147,18 @@ class VisionTag(Node):
         t0 = time.perf_counter()
         if self.medidores is None:
             self._armar(gris.shape[1], gris.shape[0])
-        res = cv.medir_cualquier_dock(self.medidores, gris)
+        det = detectar(gris)
+        res = cv.medir_cualquier_dock(self.medidores, gris, detecciones=det)
         ms = (time.perf_counter() - t0) * 1000
-        estado = {"ms": round(ms, 1), "descartes": self.descartes}
+        estado = {"ms": round(ms, 1), "descartes": self.descartes,
+                  "ids_detectados": [int(i) for i, _ in det]}
         if self.captura is not None:
             estado.update(fps=round(self.captura.fps_medido, 1), fallos_camara=self.captura.fallos)
         if res is None:
             self.descartes += 1
             estado.update(id=None, descartes=self.descartes)
             self.pub_estado.publish(String(data=json.dumps(estado)))
-            return
+            return det, None
         dock, (dx, dy, dth), err = res
         out = PoseStamped()
         out.header.stamp = stamp
@@ -158,6 +169,7 @@ class VisionTag(Node):
         estado.update(id=dock, err_px=round(err, 3), dx_cm=round(dx * 100, 2), dy_cm=round(dy * 100, 2),
                       dth_deg=round(math.degrees(dth), 2))
         self.pub_estado.publish(String(data=json.dumps(estado)))
+        return det, dock
 
     def destroy_node(self):
         if self.captura is not None:

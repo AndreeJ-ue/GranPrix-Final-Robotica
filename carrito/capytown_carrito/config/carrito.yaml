@@ -2,6 +2,10 @@
 /**:
   ros__parameters:
     equipo: 5
+    # 7 dic: tras reiniciar la Pi, /odom lo publica el EKF de Yahboom (ekf_filter_node), que fusiona
+    # una IMU con giróscopo en 0: no ve los giros. Usamos nuestro odom_corrector (calibración RC-0)
+    # en un tópico propio; banco.launch.py / carrera.launch.py lo lanzan (corrector:=true).
+    topico_odom: "/odom_eq05"
 
 piloto:
   ros__parameters:
@@ -18,6 +22,9 @@ piloto:
     kp_giro: 1.5
     w_giro_min: 0.25     # rad/s: zona muerta del giro en el sitio (~0,2 medida en RC-1)
     tol_giro_grados: 2.0
+    t_intercambio: 120.0 # s esperando al brazo real (el cambio de Sergio tarda mucho más que 12 s)
+    acople_suave: true   # 7 dic: acople a 0,07 m/s y 0,4 rad/s como máximo, alineación final a pulsos
+                         # (el carrito real tarda en responder: con las ganancias de antes oscilaba)
     rumbo_vision: false  # 7 dic: la cámara no ve el giro con el tag de 6 cm (lo lee "de frente"):
                          # el tag da la posición; el rumbo sale de /odom, corregido en cada tramo
                          # con la dirección real del recorrido. Al inicio: carrito ALINEADO en E1

@@ -64,10 +64,10 @@ def medidores(cfg, cam: Camara) -> dict:
             for n, d in cfg["docks"].items()}
 
 
-def medir_cualquier_dock(medidores: dict, gris):
+def medir_cualquier_dock(medidores: dict, gris, detecciones=None):
     """Detecta una vez y mide con la calibración del dock cuyo id se ve. (id, pose, err) o None."""
     from .vision import detectar
-    det = detectar(gris)
+    det = detectar(gris) if detecciones is None else detecciones
     ids = [i for i, _ in det if i in medidores]
     if not ids:
         return None

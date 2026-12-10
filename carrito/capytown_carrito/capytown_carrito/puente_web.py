@@ -68,7 +68,7 @@ class PuenteWeb(Node):
             ("equipo", 5), ("broker", "192.168.50.10"), ("puerto_mqtt", 1883), ("usuario", ""),
             ("puerto_http", 8080), ("token_http", ""), ("hz_telemetria", 5.0), ("hz_sonda", 5.0),
             ("ack_max", 0.6), ("leer_turno_estacion", False), ("sin_mqtt", False),
-            ("topico_imu", "/imu"), ("topico_bateria", "/battery"),
+            ("topico_imu", "/imu"), ("topico_bateria", "/battery"), ("topico_odom", "/odom"),
         ])
         gp = lambda n: self.get_parameter(n).value
         self.equipo = gp("equipo")
@@ -87,7 +87,7 @@ class PuenteWeb(Node):
                               ("vuelta", "/carrito/vuelta")):
             self.create_subscription(String, topico, lambda m, c=canal: self.hacia_broker(c, m.data), 10)
         self.create_subscription(String, "/carrito/estado", self.on_estado_piloto, 10)
-        self.create_subscription(Odometry, "/odom", self.on_odom, 10)
+        self.create_subscription(Odometry, self.get_parameter("topico_odom").value, self.on_odom, 10)
         self.foto, self.t_foto = None, 0.0               # video del tablero (no pasa por MQTT)
         self.create_subscription(CompressedImage, "/camara/image/compressed", self.on_camara, qos_profile_sensor_data)
         # solo para el tablero
