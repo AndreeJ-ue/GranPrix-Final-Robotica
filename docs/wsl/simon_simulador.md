@@ -53,7 +53,7 @@ python3 -m pip install --user 'paho-mqtt==2.1.0' 'opencv-contrib-python==4.10.0.
 mkdir -p ~/eq05_ws/src && ln -sfn ~/GranPrix-Final-Robotica/carrito/capytown_carrito ~/eq05_ws/src/capytown_carrito
 cd ~/eq05_ws && source /opt/ros/humble/setup.bash && colcon build --symlink-install
 source install/setup.bash
-python3 -m pytest -q src/capytown_carrito/test        # 135 passed
+python3 -m pytest -q src/capytown_carrito/test        # 138 passed
 ```
 
 Si `colcon build` se queja de `cv_bridge`: `sudo apt install -y ros-humble-cv-bridge`.

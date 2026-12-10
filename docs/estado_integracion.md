@@ -61,7 +61,7 @@ Leyenda: ✅ hecho · 🟡 parcial · ❌ falta. **Sim** = probado en simulació
 | Vigilante efectivo | ✅ código + pruebas | Probar en el carrito |
 | twist_mux | ❌ | Configurar: E-STOP > vigilante > teleop > piloto. Un solo publicador a `/cmd_vel` |
 | Bandera roja / sin autorización / durante el intercambio | ✅ en la lógica del piloto (v = 0) | Probarlo con el vigilante |
-| Pérdida del broker ≤1,5 s | ✅ código + pruebas | El puente manda una sonda QoS 1 y el enlace exige PUBACK de hace menos de 0,6 s. Falta medirlo con el broker real |
+| Pérdida del broker ≤1,5 s | ✅ código + pruebas | El puente manda una sonda QoS 1 y el enlace exige PUBACK de hace menos de 1,0 s. Medido en la laptop (10 dic): frena en ~1,1 s con el broker congelado. Falta en el carrito |
 | E-STOP enclavado sin rearranque automático | ✅ código + pruebas | Probar en el carrito |
 | Límites 0,2 m/s y 0,8 rad/s | ✅ (usamos 0,10 y 0,5) | Recortarlos también en el mux |
 | Pruebas en RViz | ❌ | Con su simulador |

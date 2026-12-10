@@ -30,7 +30,7 @@ cambia, falla ahí y no en la pista.
 
 Que la librería diga "conectado" no basta: si el broker o el WiFi se cuelgan, paho tarda varios
 segundos en notarlo. El puente manda una **sonda QoS 1** a `granprix/eq05/conexion` cinco veces
-por segundo, y el enlace vale solo si el broker la confirmó (PUBACK) hace menos de 0,6 s.
+por segundo, y el enlace vale solo si el broker la confirmó (PUBACK) hace menos de 1,0 s (`ack_max`).
 `/granprix/enlace` sale a 10 Hz: `True` mientras valga, `False` en cuanto deja de valer. El
 vigilante frena **al instante** con un `False`, y a los 1,5 s si el puente mismo se cae.
 
@@ -69,7 +69,13 @@ contra el Race Control real del curso, con 4 estaciones de mentira. No necesita 
 | Vuelta según Race Control | **válida**, 94,0 s, error de pose medio 0,68 cm, 0 intervenciones |
 | Mensajes que recibió Race Control | 880, **0 inválidos**, 0 descartados |
 | Marcado OFFLINE | nunca |
-| Corte del broker → enlace `False` | **0,66 s**; con el vigilante, el carrito frena en ~0,7 s (regla: 1,5 s) |
+| Corte del broker → el carrito frena | **~1,1 s** (regla: 1,5 s). Medido el 10 dic en la laptop con el broker **congelado** (sin cerrar la conexión) y la telemetría andando; falta en el carrito |
+
+**Corrección del 10 dic.** El 1 de diciembre se anotó 0,66 s, pero esa prueba no mandaba telemetría.
+Con telemetría (QoS 0), `puente_web` tomaba cada envío como confirmación del broker, y con el broker
+mudo o el Wi-Fi caído el carrito tardaba **~10 s** en frenar. Ahora solo cuenta el PUBACK de la sonda
+(`SondaEnlace` en `core/puente.py`, pruebas en `test_enlace_mqtt.py`). `ack_max` pasó de 0,6 a 1,0 s
+para tolerar baches del Wi-Fi sin salir de la regla.
 
 Race Control nos marca `elegible: false` porque solo dimos 1 de las 4 vueltas.
 

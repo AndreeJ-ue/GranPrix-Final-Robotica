@@ -88,7 +88,7 @@ ssh pi@10.42.0.1 'tar xzf eq05_carrito.tar.gz && bash eq05_carrito/instalar_eq05
 ssh pi@10.42.0.1 'bash /home/pi/yahboomcar_ws/eq05/liberar_eq05.sh'
 ```
 
-Criterio: `135 passed`, `/cmd_vel` con 0 publicadores, cámara libre, hora correcta. En **cada**
+Criterio: `138 passed`, `/cmd_vel` con 0 publicadores, cámara libre, hora correcta. En **cada**
 terminal del contenedor: `export ROS_DOMAIN_ID=20` y `source /root/yahboomcar_ws/eq05/entorno.sh`.
 
 ### C1 · Odometría propia (10 min)
@@ -236,6 +236,12 @@ Si el broker del curso pide clave: antes, en esa terminal, `export GRANPRIX_MQTT
 escribe el equipo; no va al repo). Race Control: crear la tanda con el equipo 5 y pasar a carrera.
 El carrito arranca con el turno (o **Iniciar** en su tablero).
 
+**Antes de ponerlo en el piso, prueba del freno (2 min, ruedas levantadas).** Con las ruedas girando,
+desconectar el Wi-Fi de la PC puente. Criterio: se detienen en **menos de 1,5 s** y **siguen detenidas**
+al reconectar; con **Reanudar** vuelven. El 10 dic se corrigió un fallo aquí (tardaba ~10 s) y solo se
+midió en la laptop: **sin esta prueba no va al piso con MQTT.** Si en el piso se detiene solo a cada
+rato por `enlace_perdido`, el Wi-Fi tiene baches: acercar la PC o el adaptador a la pista.
+
 Criterio: el tablero del carrito muestra enlace OK y turno; Race Control cuenta 1 vuelta válida.
 
 ### I2 · Nivel 3: E1 real
@@ -280,7 +286,7 @@ Lo que ya nos pasó (marcado ★) y lo que puede pasar mañana.
 | ★ `scp` falla con la ruta | La tilde de "Andreé" | Copiar primero a `$HOME\Downloads` |
 | ★ `No executable found` / `No module named capytown_carrito` | Terminal sin `source entorno.sh` | `source /root/yahboomcar_ws/eq05/entorno.sh` |
 | El carrito no arranca con Race Control | Sin turno (`/granprix/turno`), tanda sin el equipo 5, o fase ≠ carrera | Tablero del carrito: enlace y turno; Race Control: tanda con 5 y "carrera" |
-| El carrito frena y no sigue: `enlace_perdido` | Se cayó el broker > 1,5 s | Reanudar en el tablero (cuenta como intervención); revisar la red |
+| El carrito frena y no sigue: `enlace_perdido` | El broker no contestó por más de 1,0 s (broker caído o bache del Wi-Fi) | Reanudar en el tablero (cuenta como intervención); revisar la red |
 | El carrito espera en la cruz y la estación no contesta | La estación no está conectada, o mira otro número `n` | `mosquitto_sub`: ¿llega `granprix/estacion/N/solicitud`? ¿`estado` de la estación N? |
 | La estación rechaza (`ok:false`) | Pose fuera de 4 cm / 6°, o brazo que falló | El carrito reintenta solo (2 veces). Ver el log de la estación: dice el motivo |
 | `tiempo agotado en INTERCAMBIO` | Cambio > 120 s | Subir `t_intercambio` o acelerar el brazo |

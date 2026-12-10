@@ -57,7 +57,8 @@ puente_web:
     token_http: ""     # si no está vacío, los POST del tablero piden la cabecera X-Token
     hz_telemetria: 4.0 # el contrato dice "hasta 5 Hz": 4 deja margen; Race Control marca OFFLINE tras 3 s sin nada
     hz_sonda: 5.0      # sonda QoS 1 a granprix/eqNN/conexion
-    ack_max: 0.6       # s sin PUBACK de la sonda -> enlace PERDIDO -> el vigilante frena
+    ack_max: 1.0       # s sin PUBACK de la sonda -> enlace PERDIDO -> el vigilante frena y queda enclavado.
+                       # 1,0 y no 0,6: tolera baches del Wi-Fi y frena antes de 1,5 s (regla del reto)
 
 registro:
   ros__parameters:

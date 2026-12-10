@@ -59,7 +59,7 @@ git clone --recurse-submodules <url del repo>
 
 ```bash
 pip install numpy opencv-contrib-python pyyaml pytest paho-mqtt
-cd carrito/capytown_carrito && python -m pytest -q test        # 135
+cd carrito/capytown_carrito && python -m pytest -q test        # 138
 python -m pytest -q estacion/brazo_mqtt/tests                  # 21
 cd estacion/app_equipo && python -m pytest -q tests            # 16
 cd v25 && python -m unittest discover -s pruebas               # 196 (V2.5)

@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "carrito" / "capyto
 from capytown_carrito.core import contrato as c                          # noqa: E402
 from capytown_carrito.core.logica_piloto import LogicaPiloto, Parametros  # noqa: E402
 from capytown_carrito.core.mundo import Mundo                             # noqa: E402
-from capytown_carrito.core.puente import LogicaPuente                     # noqa: E402
+from capytown_carrito.core.puente import LogicaPuente, SondaEnlace, t_conexion  # noqa: E402
 
 DEJA = {None: "A", "A": "B", "B": "C", "C": None}
 
@@ -103,7 +103,7 @@ class Carrito:
         self.cl.will_set(*self.P.will()[:2], qos=1, retain=True)
         self.cl.on_connect = self.on_connect
         self.cl.on_disconnect = lambda *_: self._con_lock(self.P.al_desconectar)
-        self.cl.on_publish = lambda *_: self._con_lock(self.P.ack, time.time())
+        self.sondas = SondaEnlace()            # igual que puente_web: solo cuenta el PUBACK de la sonda
         self.cl.on_message = self.on_message
         self.cl.connect_async(args.host, args.port, keepalive=5)
         self.cl.loop_start()
@@ -116,7 +116,9 @@ class Carrito:
 
     def publicar(self, salidas):
         for t, p, q, r in salidas:
-            self.cl.publish(t, p, qos=q, retain=r)
+            info = self.cl.publish(t, p, qos=q, retain=r)
+            if t == t_conexion(self.args.equipo) and q == 1 and not r:
+                self.sondas.enviada(info)
 
     def on_connect(self, cl, _u, _f, rc, *_):
         with self.lock:
@@ -154,6 +156,8 @@ class Carrito:
                 if lect:
                     self.L.tag(t, *lect)
                 v, w, msgs = self.L.paso(t)
+                if self.sondas.confirmada():
+                    self.P.ack(t)
                 enlace = self.P.enlace_ok(t)
                 salidas = [s for canal, m in msgs if canal in ("solicitud", "evento", "vuelta")
                            for s in self.P.saliente(canal, json.dumps(m))]
@@ -255,8 +259,11 @@ def esperar_corte(a, car):
     while time.time() < t_fin:
         t = time.time()
         with car.lock:
+            if car.sondas.confirmada():
+                car.P.ack(t)
             ok = car.P.enlace_ok(t)
-            sonda = [car.P.sonda(t)] if car.P.conectado and t - t_sonda >= 0.2 else []
+            # sonda y telemetría, como el carrito real: la telemetría (QoS 0) no debe tapar el corte
+            sonda = [car.P.sonda(t), car.P.telemetria(t)] if car.P.conectado and t - t_sonda >= 0.2 else []
         if sonda:
             car.publicar(sonda)
             t_sonda = t

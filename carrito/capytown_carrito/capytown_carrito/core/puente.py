@@ -33,8 +33,42 @@ def t_conexion(equipo: int) -> str:
     return f"{contrato.RAIZ}/eq{equipo:02d}/conexion"
 
 
+class SondaEnlace:
+    """Sondas QoS 1 en vuelo: dice si el BROKER contestó alguna.
+
+    No sirve contar `on_publish` de paho: con QoS 0 (la telemetría) se dispara al escribir en el
+    socket, sin que el broker conteste. Con el broker mudo o el Wi-Fi caído sin cierre de conexión,
+    la telemetría mantenía el enlace "OK" hasta que vencía el keepalive: el carrito tardaba ~10 s en
+    frenar (medido el 10 dic). Aquí solo cuentan las sondas, y `is_published()` de un mensaje QoS 1
+    es True únicamente cuando llegó su PUBACK.
+    """
+
+    def __init__(self, maximo: int = 50):
+        self.en_vuelo: deque = deque(maxlen=maximo)
+
+    def enviada(self, info):
+        """`info` es lo que devuelve `cliente.publish(..., qos=1)`."""
+        self.en_vuelo.append(info)
+
+    def confirmada(self) -> bool:
+        """True si llegó el PUBACK de al menos una sonda desde la última consulta."""
+        quedan, llego = [], False
+        for info in self.en_vuelo:
+            try:
+                ok = info.is_published()
+            except (RuntimeError, ValueError):     # no se pudo enviar (sin conexión o cola llena)
+                continue
+            if ok:
+                llego = True
+            else:
+                quedan.append(info)
+        self.en_vuelo.clear()
+        self.en_vuelo.extend(quedan)
+        return llego
+
+
 class LogicaPuente:
-    def __init__(self, equipo: int, ack_max: float = 0.6, piloto_max: float = 2.0, leer_turno_estacion: bool = False,
+    def __init__(self, equipo: int, ack_max: float = 1.0, piloto_max: float = 2.0, leer_turno_estacion: bool = False,
                  modo: str = "carrera"):
         self.equipo = equipo
         self.modo = modo                          # "carrera" (MQTT), "banco" (sin MQTT) o "demo" (laptop)

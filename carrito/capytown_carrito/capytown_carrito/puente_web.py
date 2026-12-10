@@ -46,7 +46,7 @@ from geometry_msgs.msg import PoseStamped
 from sensor_msgs.msg import CompressedImage, Imu
 from std_msgs.msg import Bool, String, UInt16
 
-from .core.puente import LogicaPuente
+from .core.puente import LogicaPuente, SondaEnlace
 
 
 def _cliente_mqtt(identificador):
@@ -67,7 +67,7 @@ class PuenteWeb(Node):
         self.declare_parameters("", [
             ("equipo", 5), ("broker", "192.168.50.10"), ("puerto_mqtt", 1883), ("usuario", ""),
             ("puerto_http", 8080), ("token_http", ""), ("hz_telemetria", 5.0), ("hz_sonda", 5.0),
-            ("ack_max", 0.6), ("leer_turno_estacion", False), ("sin_mqtt", False),
+            ("ack_max", 1.0), ("leer_turno_estacion", False), ("sin_mqtt", False),
             ("topico_imu", "/imu"), ("topico_bateria", "/battery"), ("topico_odom", "/odom"),
         ])
         gp = lambda n: self.get_parameter(n).value
@@ -113,6 +113,7 @@ class PuenteWeb(Node):
             return
 
         # MQTT
+        self.sondas = SondaEnlace()                      # solo la tocan los timers de ROS
         self.mqtt = _cliente_mqtt(f"carrito{self.equipo:02d}")
         usuario = gp("usuario") or f"carrito{self.equipo:02d}"
         self.mqtt.username_pw_set(usuario, os.environ.get("GRANPRIX_MQTT_CLAVE"))
@@ -121,7 +122,6 @@ class PuenteWeb(Node):
         self.mqtt.on_connect = self.on_connect
         self.mqtt.on_disconnect = self.on_disconnect
         self.mqtt.on_message = self.on_message
-        self.mqtt.on_publish = self.on_publish
         self.mqtt.reconnect_delay_set(0.5, 2.0)
         self.mqtt.connect_async(gp("broker"), gp("puerto_mqtt"), keepalive=5)
         self.mqtt.loop_start()
@@ -166,10 +166,6 @@ class PuenteWeb(Node):
             self.L.al_desconectar()
         self.get_logger().warn(f"desconectado del broker ({args[-2] if len(args) >= 2 else args})")
 
-    def on_publish(self, *_):
-        with self.lock:
-            self.L.ack(time.time())
-
     def on_message(self, _c, _u, m):
         with self.lock:
             salidas = self.L.entrante(m.topic, m.payload)
@@ -196,7 +192,10 @@ class PuenteWeb(Node):
             self.L.odometria(msg.twist.twist.linear.x, msg.twist.twist.angular.z, time.time())
 
     def latido_enlace(self):
+        contesto = self.sondas.confirmada()              # PUBACK del broker a una sonda
         with self.lock:
+            if contesto:
+                self.L.ack(time.time())
             ok = self.L.enlace_ok(time.time())
         self.pub_enlace.publish(Bool(data=ok))
         if ok != self.enlace_prev:
@@ -205,7 +204,8 @@ class PuenteWeb(Node):
 
     def sonda(self):
         if self.L.conectado:
-            self._publicar([self.L.sonda(time.time())])
+            topico, payload, qos, retenido = self.L.sonda(time.time())
+            self.sondas.enviada(self.mqtt.publish(topico, payload, qos=qos, retain=retenido))
 
     def telemetria(self):
         if self.L.conectado:

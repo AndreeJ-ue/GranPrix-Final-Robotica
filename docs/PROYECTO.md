@@ -46,7 +46,7 @@ ESP32 --/odom_raw--> odom_corrector_eq05 --/odom_eq05--> piloto <--/tag/pose-- v
 |---|---|
 | `piloto` | Máquina de estados de la tanda (ESPERA → ACOPLANDO → ESPERANDO → INTERCAMBIO → SALIENDO → NAVEGANDO). Adaptador de `core/logica_piloto.py` |
 | `vision_tag` | Abre la cámara (MJPG 1280×720), detecta el AprilTag 36h11 de la estación, publica `/tag/pose` (frame `dockN`), `/tag/estado` y el video con el tag marcado |
-| `vigilante` | Único que publica `/cmd_vel`. Frena con E-STOP (enclavado), bandera roja (sigue solo al volver la verde), sin enlace con el broker > 1,5 s (enclavado), piloto callado > 0,3 s. Recorta a 0,20 m/s y 0,8 rad/s |
+| `vigilante` | Único que publica `/cmd_vel`. Frena con E-STOP (enclavado), bandera roja (sigue solo al volver la verde), sin respuesta del broker en 1,0 s (frena en ~1,1 s y queda enclavado), piloto callado > 0,3 s. Recorta a 0,20 m/s y 0,8 rad/s |
 | `puente_web` | MQTT ⇄ ROS según el contrato, sonda de enlace QoS 1, telemetría 4 Hz y tablero de pits en `:8080` |
 | `banco` | Race Control y las 4 estaciones simuladas **dentro** del carrito, para probar sin red ni brazos |
 | `prueba_tramo` | Giro o recta sueltos para medir el carrito (`cerrado:=true` = como el piloto) |
@@ -119,7 +119,7 @@ Launch: `banco.launch.py` (vueltas con estaciones simuladas, sin MQTT) y `carrer
 
 | Dónde | Cuántas | Cómo |
 |---|---|---|
-| Carrito (lógica, visión, contrato, puente, vigilante, piloto en el mundo simulado) | 135 | `cd carrito/capytown_carrito && python -m pytest -q test` |
+| Carrito (lógica, visión, contrato, puente, vigilante, piloto en el mundo simulado) | 138 | `cd carrito/capytown_carrito && python -m pytest -q test` |
 | Estación del brazo (`brazo_mqtt`) | 21 | `python -m pytest -q estacion/brazo_mqtt/tests` |
 | `app_equipo` | 16 | `cd estacion/app_equipo && python -m pytest -q tests` |
 | JetCobot virtual (Diego) | 67 | ver `estacion/jetcobot_virtual/LEEME.md` |

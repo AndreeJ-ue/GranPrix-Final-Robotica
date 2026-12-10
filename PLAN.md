@@ -56,7 +56,7 @@ Consecuencias:
 | `vision_tag` | `camara_apriltag` (equipo, base del curso) | publica `/tag/pose`, `/tag/estado` | implementado y probado con imágenes sintéticas; falta el carrito real |
 | `piloto` | `control_odometria` + `maquina_pit` (equipo) | `/odom`, `/tag/pose`, `/granprix/*`, `/estacion/*` → `/cmd_vel_auto`, `/tf`, `/pit/*`, `/estacion/solicitud`, `/carrito/*` | implementado; 20/20 tandas simuladas con 80/80 vueltas válidas; falta el carrito real |
 | `vigilante` | `vigilante_red` + `twist_mux` (curso) | `/granprix/enlace` (Bool, 10 Hz; `False` frena al instante), `/granprix/bandera` | implementado, provisional |
-| `puente_web` | `puente_mqtt` + `tablero_web` (curso) | `/granprix/*` ↔ MQTT, HTTP :8080 | implementado; vuelta válida contra el Race Control del curso en la laptop; frena 0,7 s tras cortar el broker; falta el carrito real |
+| `puente_web` | `puente_mqtt` + `tablero_web` (curso) | `/granprix/*` ↔ MQTT, HTTP :8080 | implementado; vuelta válida contra el Race Control del curso en la laptop; frena ~1,1 s tras cortar el broker; falta el carrito real |
 | `registro` | `grabador` (curso) | todo → disco | esqueleto, provisional |
 | `banco` | (pruebas) | simula Race Control y las 4 estaciones dentro del carrito | implementado, para las fases 2 y 3 |
 
@@ -142,7 +142,7 @@ Detalle en `docs/fase5_puente.md`. `puente_web` traduce entre ROS y el contrato 
 tablero del equipo en :8080. Probado en la laptop contra el **Race Control real del curso**
 (`pc-race`) con `herramientas/carrera_laptop.py`: nos contó la vuelta como válida, 0 mensajes
 inválidos, nunca OFFLINE. El enlace usa una sonda QoS 1 confirmada por el broker: al cortar el
-broker, el carrito frena en ~0,7 s (la regla pide 1,5 s).
+broker, el carrito frena en ~1,1 s (la regla pide 1,5 s; medido en la laptop el 10 dic).
 
 ## 6. Estación: la estrategia de cambio
 
